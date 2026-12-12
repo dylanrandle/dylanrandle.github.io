@@ -73,7 +73,7 @@
   \end{tabular*}
 }
 \newcommand{\resumeHeadingListStart}{
-  \begin{itemize}[leftmargin=0.15in, label={}]
+  \begin{itemize}[leftmargin=0.15in, label={}, itemsep=2pt, topsep=2pt, parsep=0pt]
 }
 \newcommand{\resumeHeadingListEnd}{\end{itemize}}
 \newsavebox{\resumePortrait}

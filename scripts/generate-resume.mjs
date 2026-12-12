@@ -152,7 +152,7 @@ const renderPublications = () =>
   profile.resume.publications
     .map(
       (publication) =>
-        `      \\resumeItem{\\textbf{${escapeLatex(publication.title)}} ${escapeLatex(publication.authors)}. ${escapeLatex(publication.venue)}.}`,
+        `      \\resumeItem{\\textbf{${escapeLatex(publication.title)}.} ${publication.authors.map((author) => (author.name === profile.displayName ? `\\textbf{${escapeLatex(author.citation)}}` : escapeLatex(author.citation))).join(', ')}. ${escapeLatex(publication.venue)}.}`,
     )
     .join('\n');
 

@@ -1,11 +1,12 @@
 ---
 import { getEntry } from 'astro:content';
 import ContentDetail from '../../components/ContentDetail.astro';
-import { getPublishedProjects } from '../../lib/content';
+import { getPublishedPortfolio } from '../../lib/content';
 import { CONTENT_SECTIONS } from '../../config';
 
 export async function getStaticPaths() {
-  return (await getPublishedProjects()).map((entry) => ({
+  const { projects } = await getPublishedPortfolio();
+  return projects.map((entry) => ({
     params: { slug: entry.id },
     props: { id: entry.id },
   }));

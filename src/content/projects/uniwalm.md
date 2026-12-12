@@ -4,8 +4,9 @@ description: We trained a robot to describe what it has seen and use that descri
 date: 2026-09-30T12:00:00-04:00
 category: Research
 image:
-  src: /assets/images/uniwalm-overview.webp
-  alt: UniWALM predicts video, robot actions, and text together across four tasks, including a two-arm robot locating a covered item.
+  src: /assets/images/uniwalm-demo.webp
+  alt: A two-arm robot uses UniWALM to pick up a variety of items from a crate, including kitchen wipes and a mesh bag of tennis balls.
+video: /assets/videos/uniwalm-demo.mp4
 tags: [robotics, multimodal learning, dexterous manipulation]
 publications:
   - id: uniwalm-arxiv-2026
@@ -51,7 +52,11 @@ links:
     href: https://do-robots-need-world-models.github.io/
 ---
 
+## Predicting video, actions, and text together
+
 We built UniWALM to study whether learning to describe a task helps a robot carry it out. The model starts from a pretrained video backbone. During training, three transformer streams share information as they predict future frames, robot movements, and text. At each control step the robot can generate an action together with a short description of its progress, then read that description at the next step.
+
+![UniWALM predicts video, robot actions, and text together across four tasks, including a two-arm robot locating a covered item.](/assets/images/uniwalm-overview.webp)
 
 We also trained the action stream to correct errors by perturbing trajectories and teaching the model how to return to the intended path. The correction happens during training, so the deployed policy uses the same number of sampling steps.
 

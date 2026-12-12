@@ -4,12 +4,20 @@ const withoutTrailingSlash = (path: string) =>
 
 export const ROUTES = {
   home: { href: '/', label: 'Home' },
+  publications: { href: '/publications/', label: 'Publications' },
   projects: { href: '/projects/', label: 'Projects' },
   blog: { href: '/blog/', label: 'Blog' },
   about: { href: '/about/', label: 'About' },
 } as const;
 
 export const CONTENT_SECTIONS = {
+  publications: {
+    collection: 'projects',
+    indexPath: ROUTES.publications.href,
+    detailBase: withoutTrailingSlash(ROUTES.publications.href),
+    label: ROUTES.publications.label,
+    singularLabel: 'Publication',
+  },
   projects: {
     collection: 'projects',
     indexPath: ROUTES.projects.href,
@@ -28,7 +36,7 @@ export const CONTENT_SECTIONS = {
 
 export type ContentSection =
   (typeof CONTENT_SECTIONS)[keyof typeof CONTENT_SECTIONS];
-export type ContentCollection = keyof typeof CONTENT_SECTIONS;
+export type ContentCollection = ContentSection['collection'];
 
 export const contentDetailPath = (section: ContentSection, id: string) =>
   `${section.detailBase}/${id}/`;
@@ -56,11 +64,15 @@ export const THEME = {
 } as const;
 
 export const UI_LABELS = {
-  projectsAndResearch: 'Projects & Research',
   themeToggle: 'Toggle color theme',
 } as const;
 
-export const NAV_ITEMS = [ROUTES.projects, ROUTES.blog, ROUTES.about] as const;
+export const NAV_ITEMS = [
+  ROUTES.publications,
+  ROUTES.projects,
+  ROUTES.blog,
+  ROUTES.about,
+] as const;
 
 export const PROFILE_LINK_LABELS = {
   website: { label: 'Website', compactLabel: 'Website' },
@@ -75,6 +87,11 @@ export const PROFILE_LINK_GROUPS = {
 } as const;
 
 export const MEDIA_IMAGE_SIZES = {
+  featured: [
+    ['(max-width: 600px)', 'calc((100vw - 1.5rem) * 0.87 - 2px)'],
+    ['(max-width: 820px)', 'calc((100vw - 3.25rem) / 2 - 2px)'],
+    ['', 'min(371.34px, calc((100vw - 5rem) / 3 - 2px))'],
+  ],
   card: [
     ['(max-width: 600px)', 'calc(100vw - 1.5rem - 2px)'],
     ['(max-width: 1200px)', 'max(12rem, calc((100vw - 2.5rem - 2px) * 0.3))'],
@@ -110,14 +127,24 @@ export const videoSourceMedia = (
     .flatMap((density) => {
       const slot = width / density;
       const resolution = `(max-resolution: ${density}dppx)`;
+      const featured = context === 'featured';
       const mobileSlot =
-        context === 'card' && fit === 'cover'
+        (context === 'card' || featured) && fit === 'cover'
           ? slot / Math.max(1, aspectRatio / CARD_ASPECT_RATIO)
           : slot;
       const mobile = `(max-width: 600px) and (max-width: calc(${mobileSlot}px + 1.5rem + 2px))`;
-      const desktop = `(min-width: 600.01px) and (max-width: calc(${slot}px + 2.5rem + 2px))`;
-      const layouts = [mobile];
-      if (context === 'card') {
+      const desktop = `(width > 600px) and (max-width: calc(${slot}px + 2.5rem + 2px))`;
+      const layouts = featured ? [] : [mobile];
+      if (featured) {
+        const available = mobileSlot;
+        layouts.push(
+          `(max-width: 600px) and (max-width: calc(${(available + 2) / 0.87}px + 1.5rem))`,
+          `(width > 600px) and (max-width: 820px) and (max-width: calc(${2 * (available + 2)}px + 3.25rem))`,
+          available >= 371.34
+            ? '(width > 820px)'
+            : `(width > 820px) and (max-width: calc(${3 * (available + 2)}px + 5rem))`,
+        );
+      } else if (context === 'card') {
         // Desktop cards occupy 30% of the capped page width, at least 12rem.
         // Cover can scale past that width to fill the 13rem minimum height.
         // Use the same height as the layout (with the default 16px rem).
@@ -126,18 +153,18 @@ export const videoSourceMedia = (
         if (slot >= minimumWidth)
           layouts.push(
             slot >= 347.4
-              ? '(min-width: 600.01px)'
-              : `(min-width: 600.01px) and (max-width: calc(${slot / 0.3}px + 2.5rem + 2px))`,
+              ? '(width > 600px)'
+              : `(width > 600px) and (max-width: calc(${slot / 0.3}px + 2.5rem + 2px))`,
           );
       } else if (context === 'article') {
         layouts.push(`${desktop} and (max-width: 820px)`);
         layouts.push(
           slot >= 758
-            ? '(min-width: 820.01px)'
-            : `(min-width: 820.01px) and (max-width: calc(${slot}px + 2.5rem + 11rem + clamp(2.5rem, 6vw, 6rem) + 2px))`,
+            ? '(width > 820px)'
+            : `(width > 820px) and (max-width: calc(${slot}px + 2.5rem + 11rem + clamp(2.5rem, 6vw, 6rem) + 2px))`,
         );
       } else {
-        layouts.push(slot >= 1158 ? '(min-width: 600.01px)' : desktop);
+        layouts.push(slot >= 1158 ? '(width > 600px)' : desktop);
       }
       return layouts.map((layout) => `${resolution} and ${layout}`);
     })

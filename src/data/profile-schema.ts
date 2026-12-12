@@ -8,13 +8,17 @@ import {
 } from './validation.ts';
 
 const nonEmptyTextList = z.array(nonEmptyText).min(1);
-const projectPath = rootRelativePath.refine((value) => {
-  const id = value.slice(CONTENT_SECTIONS.projects.detailBase.length + 1, -1);
-  return (
-    contentId.safeParse(id).success &&
-    value === contentDetailPath(CONTENT_SECTIONS.projects, id)
-  );
-}, 'Expected a canonical project detail path');
+const detailPath = (
+  section:
+    typeof CONTENT_SECTIONS.projects | typeof CONTENT_SECTIONS.publications,
+) =>
+  rootRelativePath.refine((value) => {
+    const id = value.slice(section.detailBase.length + 1, -1);
+    return (
+      contentId.safeParse(id).success &&
+      value === contentDetailPath(section, id)
+    );
+  }, `Expected a canonical ${section.singularLabel} detail path`);
 
 const roleSchema = z.object({
   title: nonEmptyText,
@@ -39,14 +43,16 @@ const educationSchema = z.object({
 const publicationSchema = z.object({
   id: contentId,
   title: nonEmptyText,
-  href: projectPath,
-  authors: nonEmptyText,
+  href: detailPath(CONTENT_SECTIONS.publications),
+  authors: z
+    .array(z.object({ name: nonEmptyText, citation: nonEmptyText }))
+    .min(1),
   venue: nonEmptyText,
 });
 
 const projectSchema = z.object({
   id: contentId,
-  href: projectPath,
+  href: detailPath(CONTENT_SECTIONS.projects),
   title: nonEmptyText,
   date: nonEmptyText,
   description: nonEmptyText,
@@ -88,10 +94,8 @@ export const profileDataSchema = z.object({
     cv: rootRelativePath,
   }),
   intro: z.object({
-    eyebrow: nonEmptyText,
     headline: nonEmptyText,
     detail: nonEmptyText,
-    aboutHeading: nonEmptyText,
   }),
   resume: resumeSchema.extend({
     education: z

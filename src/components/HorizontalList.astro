@@ -1,0 +1,153 @@
+---
+interface Props {
+  title: string;
+  viewAllHref?: string;
+}
+
+const { title, viewAllHref } = Astro.props;
+---
+
+<section class="featured shell" data-horizontal-list aria-label={title}>
+  <header>
+    <h2>{title}</h2>
+    {viewAllHref && <a href={viewAllHref}>View all</a>}
+    <div class="controls" hidden>
+      <button
+        type="button"
+        aria-label={`Previous ${title.toLowerCase()}`}
+        disabled>←</button
+      >
+      <button type="button" aria-label={`Next ${title.toLowerCase()}`}>→</button
+      >
+    </div>
+  </header>
+  <div class="track">
+    <slot />
+  </div>
+</section>
+
+<script>
+  for (const section of document.querySelectorAll('[data-horizontal-list]')) {
+    const track = section.querySelector<HTMLElement>('.track')!;
+    const controls = section.querySelector<HTMLElement>('.controls')!;
+    const [previous, next] = controls.querySelectorAll('button');
+    const update = () => {
+      const end = track.scrollWidth - track.clientWidth;
+      controls.hidden = end <= 1;
+      previous.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft >= end - 1;
+    };
+    const step = (direction: number) => {
+      const [first, second] = track.children;
+      if (first && second)
+        track.scrollBy({
+          left:
+            direction *
+            (second.getBoundingClientRect().left -
+              first.getBoundingClientRect().left),
+        });
+    };
+    previous.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    track.addEventListener('scroll', update);
+    new ResizeObserver(update).observe(track);
+    update();
+  }
+</script>
+
+<style>
+  .featured {
+    margin-top: calc(1.5rem + 7px);
+  }
+  .featured:last-child {
+    margin-bottom: 4rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-size: clamp(1.15rem, 2vw, 1.55rem);
+    margin-right: auto;
+  }
+  header a {
+    font-size: 0.83rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  header a:hover {
+    text-decoration: underline;
+  }
+  .controls:not([hidden]) {
+    display: flex;
+    gap: 0.4rem;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button:enabled:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 2.5rem) / 3);
+    gap: 1.25rem;
+    /* Keep fractional card borders clear of the scrollport's clipping edge. */
+    padding-bottom: 2px;
+    margin-bottom: -2px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .track {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .track > :global(*) {
+    scroll-snap-align: start;
+  }
+  @media (max-width: 820px) {
+    .track {
+      grid-auto-columns: calc((100% - 0.75rem) / 2);
+      gap: 0.75rem;
+    }
+  }
+  @media (max-width: 600px) {
+    .track {
+      grid-auto-columns: 87%;
+    }
+    header {
+      gap: 0.5rem;
+    }
+    header a {
+      font-size: 0.75rem;
+    }
+    h2 {
+      font-size: clamp(1rem, 4.7vw, 1.2rem);
+    }
+  }
+</style>

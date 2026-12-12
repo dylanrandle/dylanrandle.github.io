@@ -1,0 +1,18 @@
+---
+import ContentIndexLayout from '../layouts/ContentIndexLayout.astro';
+import { CONTENT_SECTIONS } from '../config';
+import { SITE } from '../lib/site';
+import { getPublishedPortfolio } from '../lib/content';
+const { publications } = await getPublishedPortfolio();
+---
+
+<ContentIndexLayout
+  entries={publications}
+  section={CONTENT_SECTIONS.publications}
+  description={`Research publications in robotics and machine learning by ${SITE.title}.`}
+  listLabel={CONTENT_SECTIONS.publications.label}
+>
+  <Fragment slot="intro">
+    Research in robot learning, embodied intelligence, and machine learning.
+  </Fragment>
+</ContentIndexLayout>

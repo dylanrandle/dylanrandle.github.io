@@ -3,13 +3,11 @@
 Dylan Randle's personal portfolio is a static TypeScript site deployed to
 GitHub Pages. Its primary pages are:
 
-- Home introduces Dylan and highlights selected projects and research in the order listed in `src/pages/index.astro`.
-- Projects provides the full project index, newest first.
-- Blog contains essays and notes.
+- Home shows all publications and projects in separate horizontally scrollable rows. The project row starts with both video demos.
+- Publications groups papers by research write-up.
+- Projects lists systems and experiments without publications.
+- Blog contains essays and notes, newest first.
 - About renders the full résumé as HTML.
-
-Project and Blog cards are sorted newest first and link to their respective
-detail pages.
 
 ## Requirements
 
@@ -61,18 +59,32 @@ Every individual validation command follows the `check:<area>` convention:
 
 ## Content
 
-Content placement determines where an entry is listed and routed:
+### Collections and routing
 
-- `src/content/projects/` contains project and research entries. Each published entry appears in the Projects index and has a detail page at `/projects/<slug>/`.
-- `src/content/posts/` contains the essays and notes shown on Blog at
-  `/posts/<slug>/`.
+| Index        | Markdown directory      | Selection                            | Detail route            |
+| ------------ | ----------------------- | ------------------------------------ | ----------------------- |
+| Publications | `src/content/projects/` | At least one paper in `publications` | `/publications/<slug>/` |
+| Projects     | `src/content/projects/` | Empty or omitted `publications`      | `/projects/<slug>/`     |
+| Blog         | `src/content/posts/`    | Essays and notes                     | `/posts/<slug>/`        |
 
-Each Markdown filename is its stable ID and route slug. Frontmatter supplies
+Publications and Projects follow the [manual portfolio order](#profile-and-résumé).
+Blog posts appear newest first. Index cards display the article date.
+
+### Article structure
+
+The Markdown filename without `.md` is the stable ID and route slug. Frontmatter supplies
 the title, card description, date, category, tags, optional media, and resource
 `links` (`label` and `href`). Both collections use the reusable runtime schema
 in `src/data/content-schema.ts`; `src/content.config.ts` connects it to Astro.
 `src/lib/read-content.ts` reads and validates the same frontmatter directly in Node
 for the résumé generator and tests, using Astro's Markdown parser.
+
+Give every post, project, and research write-up at least two section headings
+using `##` or `###`. Each needs a unique anchor. The browser tests check that
+“On this page” links to every such heading in order. This navigation collapses
+at widths up to 820px and stays open in a sidebar on wider screens.
+
+### Website and résumé descriptions
 
 Project Markdown is the source of truth for project and publication metadata.
 The required top-level `description` uses a personal voice for website cards,
@@ -81,8 +93,8 @@ article headers, and page metadata. An optional `resume` block can override the
 wording in both the HTML résumé and PDF, and `resume.date` when the project's
 completion differs from the article date. Each omitted field inherits its
 top-level value. Description overrides must be nonempty; omit the field to
-reuse the website wording. Dates are formatted as month/year in the site's
-authored time zone. Keep long explanations in the body.
+reuse the website wording. Résumé project dates show the month and year in
+`America/New_York`. Keep long explanations in the body.
 
 ```yaml
 description: I built a Rubik's Cube robot to beat my childhood solving times.
@@ -93,21 +105,33 @@ resume:
 Both descriptions stay in the same Markdown file. Keep their underlying facts
 consistent while adapting the voice and emphasis to each audience.
 
+### Publications and authors
+
+Each research write-up gets one card, even when it covers several papers.
+The first paper supplies the card title and the author list on the Publications
+index. Cards preserve the title as written. HTML and PDF résumé citations
+append a period to the title and use the paper's publication year. Author lists
+bold only the profile author's citation, including any equal-contribution
+asterisk.
+
 Research entries contain a `publications` array. Each publication has a globally
 unique `id`, formal `title` (defaults to the project title), `authors`, `kind`
 (`conference`, `preprint`, or `thesis`), `venue`, `year`, and optional `track`.
 For workshop papers, use the host conference as `venue` and name the workshop
 in `track` (for example, `CoRL` and `R2RL Workshop`). The research article
 footer uses the optional `status` for poster selections and ongoing reviews.
-Use `resumeVenue` to override the formatted venue on the résumé, for example
-with `under review`.
+Use `resumeVenue` to replace the entire venue line on the résumé, including
+the year. For example, `Preprint, 2026` displays exactly as written.
+
 Each author defines a full `name` and abbreviated `citation`,
-with optional `role` (`lead` or `advisor`) and `equalContribution`. Article
-endings use these records for a short collaborator sentence, preserving lead,
-advisor, and equal-contribution credits. Full publication citations appear on
-the résumé. A project can contain multiple publications, as in the
-differential-equations project; shared authors are credited once. Publication
-IDs support references such as `thesisPublicationId` in education.
+with optional `role` (`lead` or `advisor`) and `equalContribution`.
+Publication IDs support references such as `thesisPublicationId` in education.
+
+### Resources and collaborator credits
+
+Article footers use the author records for a short collaborator sentence,
+preserving lead, advisor, and equal-contribution credits. When a write-up
+covers multiple papers, the footer credits shared authors once.
 
 Keep all resource URLs in the article's top-level `links` array, including
 papers, repositories, documentation, slides, and videos. Each link has a `label`
@@ -117,17 +141,16 @@ links or link anchors. Keep facts and resource URLs in frontmatter rather than
 repeating them in the body. Team credits for projects without publications can
 remain in their Markdown prose.
 
-`category` and `tags` are display metadata:
+### Categories and tags
 
-- `category` is an optional, free-form label shown above card titles and detail
-  page titles. It also labels cards without images. When omitted, the label
-  falls back to the collection's singular label (`Project` or `Post`).
+- `category` is an optional, free-form label shown above detail-page titles.
+  When omitted, it defaults to the section's singular label (`Publication`,
+  `Project`, or `Post`).
 - `tags` is a list of topic labels shown as plain, non-clickable pills in the
   detail-page header. It defaults to an empty list and is not shown on cards.
 
 Neither field controls routes, index membership, ordering, résumé selection,
-filtering, or social metadata. Collection folders control routes and index
-membership; article dates control index order.
+filtering, or social metadata.
 
 ## Profile and résumé
 
@@ -139,18 +162,19 @@ share one entry listing both dates.
 An education entry can use `thesisPublicationId` to draw its thesis title from
 Markdown instead of repeating that title.
 
-The same file's `resumeSelection` controls both inclusion and order:
+Edit `resumeSelection` in `src/data/profile.ts` to set the order for the homepage
+rows, the Publications and Projects pages, and both the HTML and PDF résumés.
+Publications appear before Projects. Each list controls its own section.
 
-- `projects`: Markdown project IDs, in the order shown in the résumé's Projects section.
-- `publications`: Markdown project IDs, in the order shown in Publications. Each
-  selected post contributes all its publications, in their frontmatter order.
+- `publications` lists research write-ups. Each gets one website card and
+  contributes all its papers to the résumé in frontmatter order.
+- `projects` lists project write-ups in display order.
 
 Both lists use filenames from `src/content/projects/` without `.md`, such as
-`rubiks-cube-robot` or `differential-equation-nn`. The lists are independent: a
-research post can supply publications without appearing in Projects. Adding an
-unselected post does not change the résumé. Dates and years are displayed but
-never used to sort the résumé; reorder the IDs to change the order. The site's
-Project and Blog indexes still sort newest first.
+`rubiks-cube-robot` or `differential-equation-nn`. Dates and publication years
+do not affect the manual order. Published entries outside the corresponding
+list appear after the selected entries on the website, newest article first.
+Only selected entries appear on the résumé.
 
 `getProfile()` in `src/lib/resume.ts` reads Markdown, resolves the selections and
 thesis references, and validates the result with `src/data/profile-schema.ts`.
@@ -174,6 +198,8 @@ maintained data or template, not the generated files.
 
 ## Media
 
+### Authoring images and videos
+
 Published assets live beneath `public/assets/` and use root-relative URLs such as
 `/assets/images/example.webp`. Image metadata belongs together in an object:
 
@@ -185,9 +211,12 @@ image:
 ```
 
 `image.src` points to the full-detail asset, and `image.alt` is required.
-An optional `video` still points directly to the full-resolution video file.
-The image supplies the video's responsive poster and accessible description.
-Paths and dimensions are derived from the assets.
+If you set `video`, point it at the full-resolution MP4 and include an
+`image` for the responsive poster and accessible description. Strip all audio
+tracks from the original before publishing. A unit test uses `ffprobe` to
+check originals and previews in `public/assets/videos/` for audio tracks.
+
+### Responsive variants
 
 `src/lib/media.ts` derives responsive metadata from the files at render time.
 It discovers `example-480w.webp`, `example-720w.webp`, and `example-960w.webp`,
@@ -196,38 +225,53 @@ smaller original without upscaling. A same-size WebP beside a JPEG/PNG is used
 for the website; the authored source stays available for uses such as the TeX
 résumé and social metadata.
 
-`src/lib/render-media.ts` supplies shared markup for cards, detail heroes, and
-local images and autoplay videos in article bodies. Detail images can select
-the original as well as the derived sizes. Lazy card images use their actual
-display width via `sizes="auto"`; detail images use predictable layout hints
-from `src/config.ts`, which also supplies fallbacks for cards.
+A matching set of `demo-480w.mp4`, `demo-720w.mp4`, and `demo-960w.mp4` is
+discovered for videos. Native `<source media>` rules select a version based on
+layout width and display density. Cards use the largest available preview as
+their fallback. Detail pages retain the original as a fallback.
+
+### Rendering and playback
+
+`src/lib/render-media.ts` uses four contexts to select the sizing rules in
+`src/config.ts`. The two card layouts need different image and video widths.
+
+| Context    | Where it appears                         | Sizing                                                                            |
+| ---------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `featured` | Homepage rows                            | 87% of the track through 600px, two cards across through 820px, then three across |
+| `card`     | Publications, Projects, and Blog indexes | Full-width media on mobile, a side column on wider screens                        |
+| `hero`     | Top of an article                        | Page width with a height cap                                                      |
+| `article`  | Images and videos in the article body    | Text column width                                                                 |
+
+Detail images can use the original or a derived size. Lazy card images use
+their actual display width via `sizes="auto"`. The layout hints in
+`src/config.ts` guide detail image selection and provide fallbacks for cards.
 Contained images are sized to their visible area, including the hero height cap.
 Video posters use a responsive image overlay until the first video frame is
-available. Frames reserve the video's actual aspect ratio before either asset
+available. Article frames reserve the video's actual aspect ratio before either asset
 loads, preventing the poster-to-video transition from shifting the article.
 
-A matching set of `demo-480w.mp4`, `demo-720w.mp4`, and `demo-960w.mp4` is
-discovered for cards, heroes, and inline videos. Native `<source media>` rules
-select a version for the layout width and display density before downloading;
-selection needs no JavaScript. Cover videos also account for the video's aspect
-ratio and the card's minimum height, including the mobile card aspect ratio.
-Cards cap at the largest derived version, and
-details retain the original as a fallback. Videos retain eager preload, muted looping playback, viewport
-awareness, reduced-motion support, and disabled native controls.
+For cover videos, source selection accounts for cropping to the card frame.
+Videos preload eagerly, loop silently, and pause outside the viewport.
+Playback respects reduced-motion preferences and keeps native controls disabled.
+
+### Generating and replacing assets
 
 Do not author `previewImages`, `previewVideos`, or dimensions in frontmatter.
-Generate the image variants and any missing video variants explicitly:
+Run `npm run media:generate` to refresh images. Add `-- --videos` to also
+generate missing MP4 previews without audio.
 
 ```sh
-npm run media:generate
 npm run media:generate -- --videos
 ```
+
+The generator skips existing MP4 previews. When replacing `demo.mp4`, remove
+only its old `demo-480w.mp4`, `demo-720w.mp4`, and `demo-960w.mp4` variants
+before running the command above. Otherwise cards may still play the old video.
 
 Builds inspect assets without re-encoding them. Both the detail hero and rendered
 article slot resolve media on every render. Metadata stays out of Astro's
 Markdown cache and cached `getStaticPaths()` props, so replacing an asset does
-not leave stale dimensions. Math styles are included only on articles containing
-rendered equations, keeping them out of the homepage and non-math articles.
+not leave stale dimensions.
 
 ## Routes and project structure
 
@@ -238,9 +282,13 @@ labels, date settings, media sizing, and theme colors live in `src/config.ts`.
 It has no dependency on the profile. `src/lib/site.ts` derives site identity and
 professional-link presentation directly from `profileData`, so rendering a
 footer, portrait, or introduction does not need to load project Markdown.
-`ContentDetail` and `ContentIndexLayout` share project/blog page wiring;
-detail routes cache entry IDs and read the current content when rendering, so
-frontmatter edits appear in the development preview.
+`ContentDetail` and `ContentIndexLayout` handle detail and index pages for
+Publications, Projects, and Blog. Detail routes cache entry IDs and read current
+content when rendering, so frontmatter edits appear in the development preview.
+Only articles with rendered equations include math styles.
+
+`HorizontalList` handles responsive card widths, scroll snapping, and independent
+navigation controls for the two homepage rows.
 `ContentFooter` renders the compact collaborator-and-links ending, and
 `ProfileLinks` shares the home/footer link rendering. Tests derive the expected
 content inventory from Markdown and independently check rendered routes, media
@@ -251,7 +299,7 @@ The data flow is organized by responsibility:
 
 | Responsibility                                     | Location                                         |
 | -------------------------------------------------- | ------------------------------------------------ |
-| Authored personal information and résumé order     | `src/data/profile.ts`                            |
+| Profile data and shared portfolio order            | `src/data/profile.ts`                            |
 | Authored articles, project facts, and publications | `src/content/`                                   |
 | Shared validation contracts                        | `src/data/*-schema.ts`, `src/data/validation.ts` |
 | Published Astro collection queries                 | `src/lib/content.ts`                             |
@@ -260,12 +308,14 @@ The data flow is organized by responsibility:
 | Site identity and link presentation                | `src/lib/site.ts`                                |
 | Page structure and rendering                       | `src/pages/`, `src/layouts/`, `src/components/`  |
 
-Only the résumé page and generator call `getProfile()`. Identity-only consumers
+The About page and résumé generator call `getProfile()` to assemble the résumé.
+Browser tests also call it to check the rendered content. Identity-only consumers
 import `profileData` or the derived helpers in `src/lib/site.ts`.
 
 ## Deployment
 
 `.github/workflows/pages-deploy.yml` runs the complete validation command and
-deploys `dist/` using GitHub's Pages actions. Pushes to `main` or `master`
-deploy to `https://dylanrandle.github.io`; other branches do not change
-production.
+deploys `dist/` to `https://dylanrandle.github.io` using GitHub Pages.
+Automatic deployment runs on pushes to `main` or `master`, except when all
+changes are limited to `.gitignore`, `README.md`, and `LICENSE`. The workflow
+also supports manual deployment via `workflow_dispatch`.

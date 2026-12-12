@@ -69,7 +69,10 @@ export const createProjectCatalog = (entries: ContentRecord[]) => {
           id: entry.id,
           title: entry.title,
           href: entry.href,
-          authors: entry.citationAuthors,
+          authors: entry.authors.map((author) => ({
+            name: author.name,
+            citation: `${author.citation}${author.equalContribution ? '*' : ''}`,
+          })),
           venue: entry.resumeVenue ?? entry.citationVenue,
         })),
     projects: (ids: readonly string[]) =>

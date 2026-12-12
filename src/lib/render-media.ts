@@ -21,7 +21,7 @@ import { PUBLIC_DIRECTORY } from './paths.ts';
 
 type Element = DefaultTreeAdapterMap['element'];
 type Node = DefaultTreeAdapterMap['node'];
-export type MediaContext = 'card' | 'hero' | 'article';
+export type MediaContext = keyof typeof MEDIA_IMAGE_SIZES;
 
 const element = (
   name: string,
@@ -65,7 +65,9 @@ export const mediaImageSizes = (
       return `${condition ? `${condition} ` : ''}${width}`;
     })
     .join(', ');
-  return context === 'card' ? `auto, ${sizes}` : sizes;
+  return context === 'card' || context === 'featured'
+    ? `auto, ${sizes}`
+    : sizes;
 };
 
 export const renderMedia = async (
@@ -76,7 +78,8 @@ export const renderMedia = async (
   const media = await resolveContentMedia({ image, video }, directory);
   const ratio =
     media.videoAspectRatio ?? media.imageWidth! / media.imageHeight!;
-  const fit = video && context !== 'card' ? 'contain' : image.fit;
+  const isCard = context === 'card' || context === 'featured';
+  const fit = video && !isCard ? 'contain' : image.fit;
   const children: Element[] = [];
   if (video) {
     const sources = [];
@@ -87,14 +90,14 @@ export const renderMedia = async (
           type: 'video/mp4',
           media:
             candidate.src === video ||
-            (context === 'card' && index === media.previewVideos!.length - 1)
+            (isCard && index === media.previewVideos!.length - 1)
               ? undefined
               : videoSourceMedia(candidate.width, context, ratio, fit),
         }),
       );
     }
     if (
-      (context !== 'card' || !media.previewVideos?.length) &&
+      (!isCard || !media.previewVideos?.length) &&
       !media.previewVideos?.some(({ src }) => src === video)
     )
       sources.push(element('source', { src: video, type: 'video/mp4' }));
@@ -108,9 +111,9 @@ export const renderMedia = async (
           loop: true,
           playsinline: true,
           preload: 'auto',
-          'aria-hidden': context === 'card' ? 'true' : undefined,
-          'aria-label': context === 'card' ? undefined : image.alt,
-          tabindex: context === 'card' ? '-1' : undefined,
+          'aria-hidden': isCard ? 'true' : undefined,
+          'aria-label': isCard ? undefined : image.alt,
+          tabindex: isCard ? '-1' : undefined,
           'data-autoplay-video': true,
         },
         sources,
@@ -120,7 +123,7 @@ export const renderMedia = async (
   children.push(
     element('img', {
       src: media.imageSrc,
-      srcset: imageSrcset(media, context !== 'card'),
+      srcset: imageSrcset(media, !isCard),
       sizes: mediaImageSizes(media, context, fit),
       alt: video ? '' : image.alt,
       width: media.imageWidth,
@@ -136,7 +139,7 @@ export const renderMedia = async (
     element(
       'span',
       {
-        class: `media-frame ${context === 'card' ? 'content-card-media' : context === 'hero' ? 'article-hero' : 'article-media'}${fit === 'cover' ? ' cover' : ''}`,
+        class: `media-frame ${isCard ? 'content-card-media' : context === 'hero' ? 'article-hero' : 'article-media'}${fit === 'cover' ? ' cover' : ''}`,
         style: `--media-ratio:${ratio};--image-ratio:${media.imageWidth! / media.imageHeight!};--media-width:${media.videoWidth ?? media.imageWidth}px`,
       },
       [element('span', { class: 'media-content' }, children)],

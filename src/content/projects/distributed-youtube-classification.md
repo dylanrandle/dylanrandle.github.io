@@ -25,6 +25,8 @@ Our project trained two bidirectional LSTM classifiers—one for audio features 
 
 Much of the project involved integration rather than model architecture. We configured TensorFlow's Spark connector, packaged a reproducible cluster image, tuned driver and executor memory, and monitored distributed jobs through Spark's web interface. We also compared two asynchronous training strategies.
 
+## How training scaled with more workers
+
 In our scaling experiment, epoch-level asynchronous updates benefited much more from additional workers than batch-level asynchronous updates, which quickly saturated. The result illustrated an important distributed-learning lesson: adding machines only helps when coordination and communication overhead do not dominate the work performed by each worker.
 
 This was a 2019 course project, so the documented TensorFlow, Spark, EMR, and Python versions describe the system we built at the time rather than current deployment guidance.

@@ -1,13 +1,13 @@
 import { profileDataSchema } from './profile-schema.ts';
 
 // Both lists use Markdown filenames from src/content/projects/, without .md.
-// List order is résumé order. Each publications entry contributes its papers
+// List order is shared by the site and résumé. Each publications entry contributes its papers
 // in frontmatter order. Dates are display text only.
 export const resumeSelection = {
   projects: [
     'rubiks-cube-robot',
-    'real-time-quantitative-trading',
     'golf-cv',
+    'real-time-quantitative-trading',
     'generating-faces-vae',
     'differentiable-neural-architecture-search',
     'interpretable-reinforcement-learning',
@@ -19,8 +19,8 @@ export const resumeSelection = {
   ],
   publications: [
     'anchorq',
-    'agent-guided-robot-rl',
     'uniwalm',
+    'agent-guided-robot-rl',
     'compact-wam',
     'multimodal-multi-suction-picking',
     'must-skill-transformer',
@@ -46,26 +46,37 @@ export const profileData = profileDataSchema.parse({
     cv: '/assets/docs/DylanRandleResume.pdf',
   },
   intro: {
-    eyebrow: 'AI · Robotics · Embodied Intelligence',
     headline:
-      'Applied scientist and technical lead building learning systems for dexterous robot manipulation.',
+      'AI researcher and tech lead building learning systems for robotics.',
     detail:
-      'I work across imitation learning, reinforcement learning, perception, and deployed robotics—turning research into systems that operate at industrial scale.',
-    aboutHeading: 'Making learned systems dependable.',
+      'I work across imitation learning, reinforcement learning, and perception, turning research into robotics systems that operate at industrial scale.',
   },
   resume: {
     summary:
-      'Technical lead with 8+ years of experience in AI, robotics, and machine learning. Expert in developing closed-loop policies for dexterous manipulation using imitation and reinforcement learning. Proven track record building and deploying AI/ML systems for robotics, computer vision, and natural language processing.',
+      'AI researcher and tech lead with 8+ years of experience in robotics and machine learning. Expert in imitation and reinforcement learning for robotic behavior policies. Proven track record of taking research into production across robotics, computer vision, and natural language processing.',
     experience: [
+      {
+        organization: 'Walden Robotics',
+        location: 'Cambridge, MA, USA',
+        roles: [
+          {
+            title: 'Member of Technical Staff',
+            period: 'Dec 2026–Present',
+            bullets: [
+              'Working on the large behavior model (LBM) as a member of the AI team.',
+            ],
+          },
+        ],
+      },
       {
         organization: 'Amazon Robotics',
         location: 'North Reading, MA, USA',
         roles: [
           {
             title: 'Senior Applied Scientist',
-            period: 'Apr 2024–Present',
+            period: 'Apr 2024–Nov 2026',
             bullets: [
-              'Tech lead for closed-loop imitation and reinforcement learning systems for dexterous bimanual manipulation.',
+              'Led development of closed-loop imitation and reinforcement learning systems for dexterous bimanual manipulation.',
               "Delivered Amazon's first bimanual manipulation policies, achieving a 92% success rate on unseen items. The technology was demonstrated to Jeff Bezos, Andy Jassy, and the Board of Directors.",
             ],
           },

@@ -4,8 +4,9 @@ description: We developed AnchorQ to steer a pretrained robot policy by learning
 date: 2026-09-16T12:00:00-04:00
 category: Research
 image:
-  src: /assets/images/anchorq-overview.webp
-  alt: AnchorQ maps movement directions to noise samples, refines them with critic scores, and decodes a movement to place bread on a plate.
+  src: /assets/images/anchorq-toast-bread.webp
+  alt: A grid of 20 toast-bread trials with AnchorQ, showing 19 successes and one failure.
+video: /assets/videos/anchorq-toast-bread.mp4
 tags: [robotics, reinforcement learning, dexterous manipulation]
 publications:
   - id: anchorq-arxiv-2026
@@ -50,7 +51,11 @@ links:
     href: https://r2rl-workshop.github.io/
 ---
 
+## Steering a pretrained policy with action anchors
+
 A flow-matching policy turns a noise sample into a sequence of robot movements. AnchorQ runs that mapping in reverse to find inputs that correspond to a small set of reference movements in the current scene. A learned value function scores variations around each of those inputs and guides the choice of action. The pretrained policy stays frozen throughout training.
+
+![AnchorQ maps movement directions to noise samples, refines them with critic scores, and decodes a movement to place bread on a plate.](/assets/images/anchorq-overview.webp)
 
 We measured both how often a policy finished a task and how much work it could do in an hour. Across the simulation tasks, AnchorQ averaged 294 completions per hour, compared with 149 for DSRL, a method that learns to steer the same policy directly in noise space.
 

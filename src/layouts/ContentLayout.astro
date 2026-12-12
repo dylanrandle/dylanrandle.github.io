@@ -29,6 +29,7 @@ const eyebrow = entry.data.category ?? section.singularLabel;
   description={description}
   image={image?.src}
   type="article"
+  activeSection={section.indexPath}
 >
   {hasMath && <style is:inline set:html={mathStyles} slot="head" />}
   <header class="page-header shell">
@@ -50,9 +51,9 @@ const eyebrow = entry.data.category ?? section.singularLabel;
   </header>
   {image && <ContentMedia image={image} video={video} context="hero" />}
   <div class="article-shell shell">
+    <TableOfContents headings={headings} />
     <article class="prose">
       <Fragment set:html={articleMarkup} />
     </article>
-    <TableOfContents headings={headings} />
   </div>
 </BaseLayout>

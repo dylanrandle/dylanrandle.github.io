@@ -11,17 +11,14 @@ content changes.
   packages.
 - Treat project Markdown as the canonical source for project and publication
   facts, resource links, website descriptions, and optional résumé wording. Keep
-  identity, introduction, professional links, employment, education, skills, and résumé selection in
-  `src/data/profile.ts`. Both `resumeSelection` lists contain project Markdown
-  IDs in display order; `getProfile()` in `src/lib/resume.ts` resolves them.
+  identity, introduction, professional links, employment, education, invited
+  talks, skills, and portfolio order in `src/data/profile.ts`.
 - Keep `src/data/profile-schema.ts` as the reusable runtime contract for the
   canonical profile.
 - Edit the appropriate project Markdown or `src/data/profile.ts` for résumé content, or
   `resume/DylanRandleResume.tex.template` for its TeX presentation, then run
   `npm run resume:generate`; do not edit `resume/DylanRandleResume.tex` or the
   published résumé PDF directly.
-- Keep blog posts in `src/content/posts/` and project/research entries in
-  `src/content/projects/`.
 
 ## Important paths
 
@@ -59,9 +56,9 @@ npm run check
 git diff --check
 ```
 
-`npm run check` includes Astro type-checking, résumé validation, a production
-build, formatting validation, generated internal-link validation, and Playwright
-browser tests. Install the managed Chromium browser once with
+`npm run check` runs unit tests, Astro type-checking, résumé and formatting
+checks, a production build, Playwright browser tests, and internal-link
+validation. Install the managed Chromium browser once with
 `npm run setup:e2e`. After changing the canonical profile, regenerate before
 running the checks:
 
@@ -72,18 +69,31 @@ npm run check:resume
 
 ## Content conventions
 
+- Put essays and notes in `src/content/posts/`. The Blog index sorts posts
+  newest first. Put projects and research in `src/content/projects/`. A nonempty
+  `publications` array places the write-up in Publications. Other entries in
+  that collection appear in Projects.
 - Name collection files with stable, lowercase, hyphenated IDs. Each ID becomes the route slug.
+- Give every article at least two headings at levels two or three (`##` or
+  `###`) with unique anchors. Browser tests check that “On this page” links
+  to all of them in order.
 - Keep frontmatter concise and conform to `src/data/content-schema.ts`; important portfolio metadata belongs in content rather than templates.
-- Both `resumeSelection.projects` and `resumeSelection.publications` in
-  `src/data/profile.ts` select project Markdown IDs in the exact display order.
-  Each selected publications entry contributes its publications in frontmatter
-  order. Keep the two selections independent; reject unknown, draft, or duplicate
-  references and publication selections without papers. Do not add unselected
-  posts automatically or sort résumé entries by date.
-- Dates are display metadata on the résumé. Distinguish article dates from
-  publication years, and use `resume.date` when the completion date differs
-  from the article date. Individual publication IDs remain available for
-  references such as `thesisPublicationId` in education.
+- Use `resumeSelection.publications` and `resumeSelection.projects` in
+  `src/data/profile.ts` as the single source of manual ordering for the homepage
+  rows, dedicated indexes, and HTML and PDF résumés. Keep Publications before
+  Projects. Preserve the listed Markdown IDs in order regardless of dates.
+  On the website, append published entries outside each list after the selected
+  entries, newest article first. Keep these extra entries off the résumé.
+  Each selected research write-up contributes its papers in frontmatter order.
+  Keep the two selections independent. Reject unknown, draft, or duplicate
+  references and publication selections without papers.
+- Show the article date on index cards. Use paper years in résumé citations
+  and `resume.date` when a project's completion date differs from the article
+  date. Use individual paper IDs for references such as `thesisPublicationId`.
+- Use the first paper for each publication card. Keep card titles as authored
+  and append a period to paper titles in HTML and PDF résumé citations. In
+  author lists, bold only the profile author's citation, including any
+  equal-contribution marker. Preserve all authors' markers and order.
 - Use the top-level project `description` for personal website wording. An
   optional, nonempty `resume.description` supplies formal wording for both the
   HTML résumé and PDF; omit it to reuse the top-level description. Keep both
@@ -102,9 +112,16 @@ npm run check:resume
 - Ground publication and project claims in the linked paper, report, repository, or existing source post.
 - Reuse route, label, locale, and theme values from `src/config.ts` rather than
   repeating them in components, pages, scripts, or tests.
-- Put essays and notes in `src/content/posts/`; put project and research
-  write-ups in `src/content/projects/`. Both indexes sort published entries
-  newest first.
+
+## Responsive layout
+
+- Use the shared layout breakpoints of 600px and 820px. Homepage rows show
+  cards at 87% of the track width through 600px, two across above 600px
+  through 820px, and three across above 820px. Article navigation is
+  collapsible through 820px and a visible sidebar above it.
+- Keep both homepage rows in `HorizontalList.astro`. When changing card sizes,
+  update the matching image and video sizing rules in `src/config.ts` and
+  check the breakpoint cases in `tests/e2e/media.spec.ts`.
 
 ## Image and video conventions
 
@@ -125,14 +142,16 @@ npm run check:resume
   `-480w.mp4`, `-720w.mp4`, and `-960w.mp4` encodes are discovered automatically
   for cards, heroes, and inline videos. Use native source media queries that
   account for layout width and pixel density. Generate missing encodes with
-  `npm run media:generate -- --videos`.
+  `npm run media:generate -- --videos`. The generator skips existing video
+  previews. When replacing a video, remove only that video's old width-suffixed
+  MP4s before regenerating.
   Derive video dimensions with `ffprobe` and reserve the actual video aspect
   ratio before loading. Posters use responsive image overlays in that same
   stable frame; do not force every viewport to download the largest poster.
 - Encode published MP4 files as H.264 High Profile with `yuv420p` pixel format
   and fast-start metadata. Preserve source frame rate, aspect ratio, and color
-  tags; omit audio when the source is silent. The current balanced encode uses
-  a slow preset and CRF 25.
+  tags. Strip all audio tracks from every published MP4, including originals
+  and previews. The video generator uses a slow preset and CRF 25.
 - Video preload is intentionally eager so playback is ready before a visitor
   scrolls it into view. Keep autoplay muted and viewport-aware, remove posters
   only after the first frame is decoded, respect reduced-motion preferences,
@@ -140,7 +159,8 @@ npm run check:resume
 
 ## Deployment and safety
 
-Pushes to `main` or `master` trigger the Pages workflow. Other branches do not
-deploy over production automatically.
+Only pushes to `main` or `master` trigger automatic Pages deployment. Pushes
+that change only `.gitignore`, `README.md`, or `LICENSE` are ignored. The
+workflow also supports manual deployment via `workflow_dispatch`.
 
 The worktree may contain unrelated, uncommitted, or partially staged content. Inspect Git status and both staged and unstaged diffs before editing. Preserve unrelated work, do not stage files unless asked, and avoid broad cleanup or destructive Git commands.

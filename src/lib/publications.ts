@@ -22,7 +22,7 @@ export const getProjectPublications = (project: ContentRecord) =>
     ...publication,
     title: publication.title ?? project.data.title,
     projectId: project.id,
-    href: contentDetailPath(CONTENT_SECTIONS.projects, project.id),
+    href: contentDetailPath(CONTENT_SECTIONS.publications, project.id),
     citationAuthors: publication.authors
       .map(
         (author) => `${author.citation}${author.equalContribution ? '*' : ''}`,

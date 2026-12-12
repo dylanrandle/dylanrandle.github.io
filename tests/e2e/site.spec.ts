@@ -8,6 +8,7 @@ import {
   UI_LABELS,
 } from '../../src/config.ts';
 import { resumeSelection } from '../../src/data/profile.ts';
+import { formatContentDate } from '../../src/lib/dates.ts';
 import { getProfile } from '../../src/lib/resume.ts';
 import { SITE } from '../../src/lib/site.ts';
 import { readContentEntries } from '../../src/lib/read-content.ts';
@@ -26,6 +27,78 @@ const contentInventory = {
   ),
 };
 
+const portfolioEntries = (section: keyof typeof resumeSelection) => {
+  const ids: readonly string[] = resumeSelection[section];
+  const entries = contentInventory.projects.filter(
+    ({ data }) => data.publications.length > 0 === (section === 'publications'),
+  );
+  return [
+    ...ids.flatMap((id) => entries.filter((entry) => entry.id === id)),
+    ...entries
+      .filter(({ id }) => !ids.includes(id))
+      .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()),
+  ];
+};
+
+test('every article has an On this page link for each section heading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const [key, section] of Object.entries(CONTENT_SECTIONS)) {
+    const entries =
+      key === 'posts'
+        ? contentInventory.posts
+        : contentInventory.projects.filter(
+            ({ data }) =>
+              data.publications.length > 0 === (key === 'publications'),
+          );
+    for (const { id } of entries) {
+      const path = contentDetailPath(section, id);
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const toc = page.getByRole('navigation', { name: 'On this page' });
+      await expect(toc, path).toBeVisible();
+      const targets = await page
+        .locator('.prose h2, .prose h3')
+        .evaluateAll((headings) => headings.map((heading) => '#' + heading.id));
+      expect(targets.length, path).toBeGreaterThanOrEqual(2);
+      expect(targets, path).not.toContain('#');
+      expect(new Set(targets).size, path).toBe(targets.length);
+      const links = await toc
+        .locator('a')
+        .evaluateAll((anchors) =>
+          anchors.map((anchor) => anchor.getAttribute('href')),
+        );
+      expect(links, path).toEqual(targets);
+    }
+  }
+});
+
+test('home rows include every write-up in the same order as their indexes', async ({
+  page,
+}) => {
+  for (const section of ['publications', 'projects'] as const) {
+    const route = ROUTES[section];
+    await page.goto(ROUTES.home.href);
+    const links = page
+      .getByRole('region', { name: route.label })
+      .locator('.content-card > a');
+    const hrefs = await links.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('href')),
+    );
+    expect(hrefs).toEqual(
+      portfolioEntries(section).map(({ id }) =>
+        contentDetailPath(CONTENT_SECTIONS[section], id),
+      ),
+    );
+    await page.goto(route.href);
+    expect(
+      await page
+        .locator('.content-card > a')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href'))),
+    ).toEqual(hrefs);
+  }
+});
+
 const topLevelPages = [
   {
     path: ROUTES.home.href,
@@ -34,6 +107,10 @@ const topLevelPages = [
   {
     path: ROUTES.projects.href,
     title: new RegExp(`${ROUTES.projects.label} · ${SITE.title}`),
+  },
+  {
+    path: ROUTES.publications.href,
+    title: new RegExp(`${ROUTES.publications.label} · ${SITE.title}`),
   },
   {
     path: ROUTES.blog.href,
@@ -63,6 +140,24 @@ test('top-level pages render successfully', async ({ page }) => {
   }
 });
 
+test('index pages have one section heading and date-only card metadata', async ({
+  page,
+}) => {
+  for (const route of [ROUTES.publications, ROUTES.projects, ROUTES.blog]) {
+    await page.goto(route.href);
+    await expect(page.locator('.page-header h1')).toHaveText(route.label);
+    await expect(
+      page.locator(
+        '.page-header .eyebrow, .content-card-placeholder, .related-papers',
+      ),
+    ).toHaveCount(0);
+    const cards = page.locator('.content-card');
+    await expect(
+      cards.locator('.content-card-body > time:first-child'),
+    ).toHaveCount(await cards.count());
+  }
+});
+
 for (const entry of contentIndexes) {
   test(`${entry.singularLabel} cards open the correct detail routes`, async ({
     page,
@@ -70,9 +165,12 @@ for (const entry of contentIndexes) {
     await page.goto(entry.indexPath);
 
     const cardLinks = page.locator('.content-card > a');
-    const expectedEntries = contentInventory[entry.collection].toSorted(
-      (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-    );
+    const expectedEntries =
+      entry.collection === 'projects'
+        ? portfolioEntries('projects')
+        : contentInventory.posts.toSorted(
+            (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+          );
     expect(expectedEntries.length).toBeGreaterThan(0);
     await expect(cardLinks).toHaveCount(expectedEntries.length);
     await expect(page.locator('.content-card-body > p')).toHaveText(
@@ -158,11 +256,19 @@ test('About renders the canonical résumé and offers its PDF', async ({
       return entry.data.publications.map(({ id }) => id);
     }),
   );
+  await expect(page.locator('.about-header h1')).toHaveText(ROUTES.about.label);
+  await expect(page.locator('main .eyebrow')).toHaveCount(0);
+  for (const link of await page.locator('.resume-nav a').all()) {
+    const target = await link.getAttribute('href');
+    await expect(page.locator(`${target} > h2`)).toHaveText(
+      await link.innerText(),
+    );
+  }
   await expect(page.locator('#projects .project-list h3')).toHaveText(
     profile.resume.projects.map(({ title }) => title),
   );
   await expect(page.locator('#publications .publication-list h3')).toHaveText(
-    profile.resume.publications.map(({ title }) => title),
+    profile.resume.publications.map(({ title }) => `${title}.`),
   );
 
   const sectionExpectations = [
@@ -200,7 +306,7 @@ test('About renders the canonical résumé and offers its PDF', async ({
       locator: page.locator('#publications'),
       values: profile.resume.publications.flatMap((publication) => [
         publication.title,
-        publication.authors,
+        publication.authors.map(({ citation }) => citation).join(', '),
         publication.venue,
       ]),
     },
@@ -275,6 +381,9 @@ test('motion-focused projects use muted looping video previews and heroes', asyn
         const media = await resolveContentMedia(entry.data);
         return {
           id: entry.id,
+          section: entry.data.publications.length
+            ? CONTENT_SECTIONS.publications
+            : CONTENT_SECTIONS.projects,
           video: entry.data.video!,
           previewVideo: media.previewVideos?.[0]?.src ?? entry.data.video!,
         };
@@ -282,14 +391,10 @@ test('motion-focused projects use muted looping video previews and heroes', asyn
   );
   expect(projects.length).toBeGreaterThan(0);
 
-  await page.goto(CONTENT_SECTIONS.projects.indexPath);
-  const indexResponse = await page.request.get(
-    CONTENT_SECTIONS.projects.indexPath,
-  );
-  const indexMarkup = await indexResponse.text();
-
   for (const project of projects) {
-    const detailPath = contentDetailPath(CONTENT_SECTIONS.projects, project.id);
+    const response = await page.goto(project.section.indexPath);
+    const indexMarkup = await response!.text();
+    const detailPath = contentDetailPath(project.section, project.id);
     const cardVideo = page.locator(
       `.content-card > a[href="${detailPath}"] video`,
     );
@@ -314,8 +419,20 @@ test('motion-focused projects use muted looping video previews and heroes', asyn
       'src',
       project.video,
     );
+  }
+});
 
-    await page.goto(CONTENT_SECTIONS.projects.indexPath);
+test('research demos keep the overview figures in the article body', async ({
+  page,
+}) => {
+  for (const id of ['anchorq', 'uniwalm']) {
+    await page.goto(contentDetailPath(CONTENT_SECTIONS.publications, id));
+    await expect(page.locator('.article-hero video')).toBeVisible();
+    const figure = page.locator(
+      `.prose img[src="/assets/images/${id}-overview.webp"]`,
+    );
+    await expect(figure).toBeVisible();
+    await expect(figure).toHaveAttribute('srcset', /.+/);
   }
 });
 
@@ -323,7 +440,7 @@ test('loaded video previews show their first frame instead of the poster', async
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(CONTENT_SECTIONS.projects.indexPath);
+  await page.goto(ROUTES.home.href);
 
   const videos = page.locator('.content-card video');
   await expect(videos).toHaveCount(
@@ -354,7 +471,10 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     for (const section of contentIndexes) {
       const expectedImages = contentInventory[section.collection].filter(
-        ({ data }) => data.image && !data.video,
+        ({ data }) =>
+          data.image &&
+          !data.video &&
+          (section.collection !== 'projects' || data.publications.length === 0),
       );
       await page.goto(section.indexPath);
       await expect(
@@ -395,7 +515,14 @@ test('project pages end with collaborator credits and inline resource links', as
   for (const entry of contentInventory.projects.filter(
     ({ data }) => data.links.length,
   )) {
-    await page.goto(contentDetailPath(CONTENT_SECTIONS.projects, entry.id));
+    await page.goto(
+      contentDetailPath(
+        entry.data.publications.length
+          ? CONTENT_SECTIONS.publications
+          : CONTENT_SECTIONS.projects,
+        entry.id,
+      ),
+    );
     const footer = page.locator('.content-footer');
     await expect(footer).toBeVisible();
     await expect(footer.getByRole('heading')).toHaveCount(0);
@@ -482,4 +609,177 @@ test.describe('mobile layout', () => {
       ).toBe(false);
     }
   });
+});
+
+test('publication citations bold only the profile author, including contribution markers', async ({
+  page,
+}) => {
+  await page.goto(ROUTES.about.href);
+  const citations = page.locator('#publications .publication-list > li');
+  await expect(citations).toHaveCount(profile.resume.publications.length);
+  for (const [index, publication] of profile.resume.publications.entries()) {
+    await expect(citations.nth(index).locator('p strong')).toHaveText(
+      publication.authors
+        .filter(({ name }) => name === profile.displayName)
+        .map(({ citation }) => citation),
+    );
+  }
+});
+
+test('publications group papers by write-up and use publication routes', async ({
+  page,
+}) => {
+  const papers = portfolioEntries('publications').map((entry) => ({
+    entry,
+    paper: entry.data.publications[0],
+  }));
+  await page.goto(ROUTES.publications.href);
+  const cards = page.locator('.content-card');
+  await expect(cards).toHaveCount(papers.length);
+  for (const [index, { entry, paper }] of papers.entries()) {
+    const card = cards.nth(index);
+    await expect(card.locator('.content-card-title')).toHaveText(
+      paper.title ?? entry.data.title,
+    );
+    await expect(card.locator('a')).toHaveAttribute(
+      'href',
+      contentDetailPath(CONTENT_SECTIONS.publications, entry.id),
+    );
+    await expect(card.locator('.content-card-meta')).toHaveText(
+      formatContentDate(entry.data.date, 'card'),
+    );
+    await expect(card.locator('.citation-authors')).toHaveText(
+      paper.authors
+        .map(
+          (author) =>
+            `${author.citation}${author.equalContribution ? '*' : ''}`,
+        )
+        .join(', '),
+    );
+    await expect(card.locator('.citation-authors strong')).toHaveText(
+      paper.authors
+        .filter(({ name }) => name === profile.displayName)
+        .map(
+          (author) =>
+            `${author.citation}${author.equalContribution ? '*' : ''}`,
+        ),
+    );
+    if (entry.data.image)
+      await expect(card.locator('img')).toHaveAttribute('srcset', /.+/);
+  }
+  await cards.first().locator('a').click();
+  await expect(page.locator('.nav-links a[aria-current="page"]')).toHaveText(
+    ROUTES.publications.label,
+  );
+});
+
+test('desktop keeps the full introduction and portrait when resized', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(ROUTES.home.href);
+  const portrait = page.locator('.intro .portrait');
+  const width = await portrait.evaluate((element) => element.clientWidth);
+  expect(width).toBeGreaterThanOrEqual(160);
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(portrait).toHaveJSProperty('clientWidth', width);
+  await expect(portrait).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.intro .eyebrow')).toHaveCount(0);
+  for (const selector of ['h1', '.intro-lede', '.intro-detail']) {
+    await expect(page.locator(`.intro ${selector}`)).toBeInViewport({
+      ratio: 1,
+    });
+  }
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [1920, 1080],
+]) {
+  test(`home keeps the full intro and matching portfolio rows at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(ROUTES.home.href);
+    const rows = page.locator('main .featured');
+    await expect(rows.locator('h2')).toHaveText([
+      ROUTES.publications.label,
+      ROUTES.projects.label,
+    ]);
+    await expect(page.locator('.intro-detail')).toBeVisible();
+    const work = rows.last();
+    if (width === 390) await work.scrollIntoViewIfNeeded();
+    const demos = ['rubiks-cube-robot', 'golf-cv'];
+    for (const id of width === 390 ? demos.slice(0, 1) : demos) {
+      const card = work.locator(
+        `a[href="${contentDetailPath(CONTENT_SECTIONS.projects, id)}"]`,
+      );
+      await expect(card.locator('video')).toBeInViewport({ ratio: 0.99 });
+    }
+    for (const [index, route] of [
+      ROUTES.publications,
+      ROUTES.projects,
+    ].entries()) {
+      const row = rows.nth(index);
+      await expect(row.getByText('View all')).toHaveAttribute(
+        'href',
+        route.href,
+      );
+      const first = row.locator('article').first();
+      if (width === 390) {
+        const trackWidth = await row
+          .locator('.track')
+          .evaluate((el) => el.clientWidth);
+        const cardWidth = await first.evaluate(
+          (el) => el.getBoundingClientRect().width,
+        );
+        expect(cardWidth / trackWidth).toBeCloseTo(0.87, 2);
+        const frame = await first.locator('.media-frame').boundingBox();
+        expect(frame!.width / frame!.height).toBeCloseTo(16 / 9, 2);
+      }
+      const previous = row.getByRole('button', { name: /Previous/ });
+      await expect(previous).toBeDisabled();
+      await row.getByRole('button', { name: /Next/ }).click();
+      await expect(first).not.toBeInViewport();
+      if (width === 390 && index === 1) {
+        const golf = work.locator(
+          `a[href="${contentDetailPath(CONTENT_SECTIONS.projects, 'golf-cv')}"] video`,
+        );
+        await expect(golf).toBeInViewport({ ratio: 0.99 });
+      }
+      await expect(rows.nth(1 - index).locator('.track')).toHaveJSProperty(
+        'scrollLeft',
+        0,
+      );
+      await previous.click();
+      await expect(row.locator('.track')).toHaveJSProperty('scrollLeft', 0);
+      await expect(previous).toBeDisabled();
+    }
+  });
+}
+
+test('article navigation collapses on small screens and stays open on desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    contentDetailPath(CONTENT_SECTIONS.posts, 'graduation-from-harvard'),
+  );
+  const toc = page.getByRole('navigation', { name: 'On this page' });
+  const toggle = toc.getByRole('button');
+  const links = toc.locator('ol');
+  await expect(toggle).toBeVisible();
+  await expect(links).toBeHidden();
+  await toggle.click();
+  await expect(links).toBeVisible();
+  await toc.getByRole('link').last().click();
+  await expect(page).toHaveURL(/#an-extra-semester-for-my-thesis$/);
+  await toggle.click();
+  await expect(links).toBeHidden();
+  await page.setViewportSize({ width: 820, height: 1000 });
+  await expect(toggle).toBeVisible();
+  await page.setViewportSize({ width: 821, height: 1000 });
+  await expect(toggle).toBeHidden();
+  await expect(links).toBeVisible();
 });

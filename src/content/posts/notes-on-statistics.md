@@ -5,9 +5,6 @@ date: 2022-02-14T16:00:00-05:00
 updated: 2026-09-12T09:10:00-04:00
 category: Math
 tags: [statistics, probability, statistical inference]
-image:
-  src: /assets/images/statistics-notes.webp
-  alt: Bayes' theorem surrounded by a normal distribution, probability tree, overlapping sets, and sample distributions
 ---
 
 These are my personal reference notes on probability and statistics: a place to keep the definitions, derivations, and assumptions I find myself looking up. I've included explanations and examples so the equations make sense when I return to them later. Perhaps others will find them useful too.

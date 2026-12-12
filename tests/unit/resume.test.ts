@@ -142,7 +142,9 @@ test('one project can supply multiple publications with their own titles, years,
   assert.equal(new Set(selected.map(({ href }) => href)).size, 1);
   assert.equal(selected[2].title, 'Project title');
   assert.equal(selected[2].venue, "Master's thesis, Example University · 2020");
-  assert.equal(selected[0].authors, 'A. Lovelace*');
+  assert.deepEqual(selected[0].authors, [
+    { name: 'Ada Lovelace', citation: 'A. Lovelace*' },
+  ]);
   assert.equal(
     selected[0].venue,
     'Example Conference 2022, AI for Science · Equal contribution',

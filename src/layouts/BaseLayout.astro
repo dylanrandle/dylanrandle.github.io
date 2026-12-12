@@ -14,6 +14,7 @@ import { SITE } from '../lib/site';
 import ProfileLinks from '../components/ProfileLinks.astro';
 
 interface Props {
+  activeSection?: string;
   title?: string;
   description?: string;
   image?: string;
@@ -22,6 +23,7 @@ interface Props {
 
 const {
   title,
+  activeSection,
   description = SITE.description,
   image = SITE.image,
   type = 'website',
@@ -31,7 +33,7 @@ const pageTitle = title
   : `${SITE.title} · ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url);
 const socialImage = new URL(image, SITE.url);
-const activePath = Astro.url.pathname;
+const activePath = activeSection ?? Astro.url.pathname;
 const themeVariables = `
   :root {
     --hero-max-height: ${HERO_MAX_HEIGHT_REM}rem;

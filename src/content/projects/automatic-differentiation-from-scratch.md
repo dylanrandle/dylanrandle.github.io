@@ -27,6 +27,8 @@ The implementation represents a computation using two central abstractions:
 - A `Variable` carries a value and the derivative information accumulated through the graph.
 - A `Block` represents an elementary operation, such as addition, multiplication, sine, or exponentiation, together with its local Jacobian.
 
+## Forward and reverse mode
+
 Composing blocks builds a computational graph. In forward mode, derivative information moves through the graph alongside values. In reverse mode, the graph records dependencies during the forward calculation and propagates gradients backward from the output. The API also supports multiple input variables and vector-to-vector mappings.
 
 Building these pieces made the machinery behind libraries such as TensorFlow and PyTorch much more concrete: backpropagation is an organized application of the chain rule over a graph of simple operations.

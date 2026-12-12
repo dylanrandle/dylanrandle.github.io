@@ -11,11 +11,11 @@ const cubePath = contentDetailPath(
 );
 const golfPath = contentDetailPath(CONTENT_SECTIONS.projects, 'golf-cv');
 const damagePath = contentDetailPath(
-  CONTENT_SECTIONS.projects,
+  CONTENT_SECTIONS.publications,
   'avoiding-object-damage-robotic-manipulation',
 );
 const equationsPath = contentDetailPath(
-  CONTENT_SECTIONS.projects,
+  CONTENT_SECTIONS.publications,
   'differential-equation-nn',
 );
 
@@ -121,10 +121,10 @@ for (const width of [412, 1440]) {
 for (const [width, density, card, hero, inline] of [
   [412, 1, '-480w', '-480w', '-480w'],
   [412, 1.75, '-720w', '-720w', '-720w'],
-  [412, 2, '-960w', '-960w', '-960w'],
+  [412, 2, '-720w', '-960w', '-960w'],
   [412, 3, '-960w', '', ''],
   [1440, 1, '-480w', '', '-960w'],
-  [1440, 2, '-720w', '', ''],
+  [1440, 2, '-960w', '', ''],
   [1440, 3, '-960w', '', ''],
 ] as const) {
   test.describe(`video selection at ${width}px and ${density}x density`, () => {
@@ -270,3 +270,35 @@ test('math styles load only on pages with equations', async ({ request }) => {
   expect(imageProject).not.toContain('KaTeX_Main');
   expect(mathProject).toContain('KaTeX_Main');
 });
+
+for (const [width, density, candidate] of [
+  [390, 2, '720w'],
+  [600, 1, '720w'],
+  [601, 1, '480w'],
+  [768, 1, '480w'],
+  [768, 2, '720w'],
+  [820, 2, '960w'],
+  [821, 2, '720w'],
+] as const) {
+  test.describe(`publication previews at ${width}px and ${density}x density`, () => {
+    test.use({ viewport: { width, height: 1024 }, deviceScaleFactor: density });
+    test('selects the video for the publication card width', async ({
+      page,
+    }) => {
+      await page.goto(ROUTES.home.href);
+      const row = page.getByRole('region', { name: ROUTES.publications.label });
+      const card = row.locator('article').first();
+      const cardWidth = await card.evaluate((el) => el.clientWidth);
+      const trackWidth = await row
+        .locator('.track')
+        .evaluate((el) => el.clientWidth);
+      if (width > 600) expect(cardWidth).toBeLessThan(trackWidth / 2);
+      else expect(cardWidth).toBeGreaterThan(trackWidth * 0.8);
+      for (const video of await row.locator('video').all()) {
+        await expect
+          .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentSrc))
+          .toContain(`-${candidate}.mp4`);
+      }
+    });
+  });
+}

@@ -15,8 +15,7 @@ const { entries, section, description, listLabel } = Astro.props;
 
 <BaseLayout title={section.label} description={description}>
   <header class="page-header shell">
-    <p class="eyebrow">{section.label}</p>
-    <h1><slot name="heading" /></h1>
+    <h1>{section.label}</h1>
     <p class="lede"><slot name="intro" /></p>
   </header>
   <section class="content-index shell" aria-label={listLabel}>
@@ -25,6 +24,10 @@ const { entries, section, description, listLabel } = Astro.props;
 </BaseLayout>
 
 <style>
+  h1 {
+    color: var(--accent);
+  }
+
   .content-index {
     padding-bottom: clamp(5rem, 9vw, 8rem);
   }

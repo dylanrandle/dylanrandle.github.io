@@ -1,11 +1,43 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import sharp from 'sharp';
 import { readVideoMetadata, resolveContentMedia } from '../../src/lib/media.ts';
 import { renderArticleMedia, renderMedia } from '../../src/lib/render-media.ts';
+import { PUBLIC_DIRECTORY } from '../../src/lib/paths.ts';
+
+test('published videos and previews contain no audio tracks', () => {
+  const directory = path.join(PUBLIC_DIRECTORY, 'assets/videos');
+  for (const file of readdirSync(directory).filter((name) =>
+    name.endsWith('.mp4'),
+  )) {
+    const audio = execFileSync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-select_streams',
+        'a',
+        '-show_entries',
+        'stream=index',
+        '-of',
+        'csv=p=0',
+        path.join(directory, file),
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(audio.trim(), '', `Unexpected audio in ${file}`);
+  }
+});
 
 const imageData = (src: string) => ({
   image: { src, alt: 'Test image', fit: 'contain' as const },

@@ -3,8 +3,8 @@
 % Edit project and publication content in src/content/projects/*.md.
 % Regenerate with npm run resume:generate.
 % The generated output is written to resume/DylanRandleResume.tex.
-% Profile SHA-256: 84ec648cb837cd8b443637d699c013b7c778ba86cdd75a2f5ae7b8d1f6972849
-% Artifact SHA-256: 6d111f217a89da335766325875ee50195b9721c59853d310e5d4199efedba34f
+% Profile SHA-256: 05fdf91f48f1b3764c8f51334a8785f4a7ef472e77fabec2fb0896b6d30231ca
+% Artifact SHA-256: fbed7a116b60553bbf47a2494d0f492ee61f11e602ccc99bf4ee236122951d4a
 \documentclass[a4paper,11pt]{article}
 \usepackage{titlesec}
 \usepackage{xcolor}
@@ -30,7 +30,7 @@
 \hypersetup{
   pdftitle={Dylan L Randle Resume},
   pdfauthor={Dylan L Randle},
-  pdfsubject={profile-sha256:84ec648cb837cd8b443637d699c013b7c778ba86cdd75a2f5ae7b8d1f6972849;artifact-sha256:6d111f217a89da335766325875ee50195b9721c59853d310e5d4199efedba34f}
+  pdfsubject={profile-sha256:05fdf91f48f1b3764c8f51334a8785f4a7ef472e77fabec2fb0896b6d30231ca;artifact-sha256:fbed7a116b60553bbf47a2494d0f492ee61f11e602ccc99bf4ee236122951d4a}
 }
 \urlstyle{same}
 \pagestyle{fancy}
@@ -73,7 +73,7 @@
   \end{tabular*}
 }
 \newcommand{\resumeHeadingListStart}{
-  \begin{itemize}[leftmargin=0.15in, label={}]
+  \begin{itemize}[leftmargin=0.15in, label={}, itemsep=2pt, topsep=2pt, parsep=0pt]
 }
 \newcommand{\resumeHeadingListEnd}{\end{itemize}}
 \newsavebox{\resumePortrait}
@@ -97,7 +97,7 @@
   \href{https://github.com/dylanrandle}{\uline{GitHub}} \textbf{\textperiodcentered{}}
   \href{https://scholar.google.com/citations?user=62z1l9cAAAAJ}{\uline{Scholar}}
   \section{Summary}
-  \small{Technical lead with 8+ years of experience in AI, robotics, and machine learning. Expert in developing closed-loop policies for dexterous manipulation using imitation and reinforcement learning. Proven track record building and deploying AI/ML systems for robotics, computer vision, and natural language processing.}
+  \small{AI researcher and tech lead with 8+ years of experience in robotics and machine learning. Expert in imitation and reinforcement learning for robotic behavior policies. Proven track record of taking research into production across robotics, computer vision, and natural language processing.}
 } &
 {
   \hfill
@@ -107,9 +107,13 @@
 
 \section{Experience}
 \resumeHeadingListStart
-  \resumeQuadHeading{Amazon Robotics}{North Reading, MA, USA}{Senior Applied Scientist}{Apr 2024--Present}
+  \resumeQuadHeading{Walden Robotics}{Cambridge, MA, USA}{Member of Technical Staff}{Dec 2026--Present}
     \resumeItemListStart
-      \resumeItem{Tech lead for closed-loop imitation and reinforcement learning systems for dexterous bimanual manipulation.}
+      \resumeItem{Working on the large behavior model (LBM) as a member of the AI team.}
+    \resumeItemListEnd
+  \resumeQuadHeading{Amazon Robotics}{North Reading, MA, USA}{Senior Applied Scientist}{Apr 2024--Nov 2026}
+    \resumeItemListStart
+      \resumeItem{Led development of closed-loop imitation and reinforcement learning systems for dexterous bimanual manipulation.}
       \resumeItem{Delivered Amazon's first bimanual manipulation policies, achieving a 92\% success rate on unseen items. The technology was demonstrated to Jeff Bezos, Andy Jassy, and the Board of Directors.}
     \resumeItemListEnd
   \resumeQuadHeadingChild{Senior Data Scientist}{Apr 2023--Apr 2024}
@@ -159,24 +163,24 @@
 \newpage
 \section{Publications}
 \resumeItemListStart
-      \resumeItem{\textbf{Sample-Efficient Reinforcement Learning for Policy Improvement via Flow-Reversed Action Anchors} C. Qi, W. Dong, X. Wang, P. Chen, R. Sajnani, M. Zhang, A. Zhang, J. Barreiros, M. Nambi, L. J. Ratliff, D. Randle. Preprint, 2026.}
-      \resumeItem{\textbf{Agent-Guided Reinforcement Learning for Robot Policy Improvement} W. Dong, C. Qi, M. Zhang, M. Nambi, L. J. Ratliff, J. Vanbaar, D. Randle, J. Barreiros. CoRL 2026, R2RL Workshop.}
-      \resumeItem{\textbf{UniWALM: Unified World Action Language Model for Embodied Robot Control} R. Sajnani, D. Romeres, M. Zhang, K. Gao, C. Qi, B. Huang, S. Sridhar, D. Randle, L. J. Ratliff, J. Barreiros, M. Nambi, J. Vanbaar. Preprint, 2026.}
-      \resumeItem{\textbf{Predicting What Matters: Interaction-Centric 4D World-Action Models} L. Ye, B. Huang, K. Gao, R. Ye, D. Randle, J. Vanbaar, A. Yuille, M. Nambi, J. Barreiros. Preprint, 2026.}
-      \resumeItem{\textbf{Demonstrating Multi-Suction Item Picking at Scale via Multi-Modal Learning of Pick Success} C. Wang, J. van Baar, C. Mitash, S. Li, D. Randle, W. Wang, S. Sontakke, K. E. Bekris, K. Katyal. RSS 2025.}
-      \resumeItem{\textbf{MuST: Multi-Head Skill Transformer for Long-Horizon Dexterous Manipulation with Skill Progress} K. Gao, F. Wang, E. Aduh, D. Randle, J. Shi. ICRA 2025.}
-      \resumeItem{\textbf{Learning Object Properties Using Robot Proprioception via Differentiable Robot-Object Interaction} P. Y. Chen, C. Liu, P. Ma, J. Eastman, D. Rus, D. Randle, Y. Ivanov, W. Matusik. ICRA 2025.}
-      \resumeItem{\textbf{Avoiding Object Damage in Robotic Manipulation} E. Aduh, F. Wang, D. Randle, K. Wang, P. Shah, C. Mitash, M. Nambi. IROS 2024.}
-      \resumeItem{\textbf{DEQGAN: Learning the Loss Function for PINNs with Generative Adversarial Networks} B. Bullwinkel*, D. Randle*, P. Protopapas, D. Sondak. ICML 2022, AI4Science Workshop \textperiodcentered{} Equal contribution.}
-      \resumeItem{\textbf{Unsupervised Learning of Solutions to Differential Equations with Generative Adversarial Networks} D. Randle, P. Protopapas, D. Sondak. arXiv:2007.11133 \textperiodcentered{} 2020.}
-      \resumeItem{\textbf{Unsupervised Neural Network Methods for Solving Differential Equations} D. Randle. Master's thesis, Harvard University \textperiodcentered{} 2020.}
+      \resumeItem{\textbf{Sample-Efficient Reinforcement Learning for Policy Improvement via Flow-Reversed Action Anchors.} C. Qi, W. Dong, X. Wang, P. Chen, R. Sajnani, M. Zhang, A. Zhang, J. Barreiros, M. Nambi, L. J. Ratliff, \textbf{D. Randle}. Preprint, 2026.}
+      \resumeItem{\textbf{UniWALM: Unified World Action Language Model for Embodied Robot Control.} R. Sajnani, D. Romeres, M. Zhang, K. Gao, C. Qi, B. Huang, S. Sridhar, \textbf{D. Randle}, L. J. Ratliff, J. Barreiros, M. Nambi, J. Vanbaar. Preprint, 2026.}
+      \resumeItem{\textbf{Agent-Guided Reinforcement Learning for Robot Policy Improvement.} W. Dong, C. Qi, M. Zhang, M. Nambi, L. J. Ratliff, J. Vanbaar, \textbf{D. Randle}, J. Barreiros. CoRL 2026, R2RL Workshop.}
+      \resumeItem{\textbf{Predicting What Matters: Interaction-Centric 4D World-Action Models.} L. Ye, B. Huang, K. Gao, R. Ye, \textbf{D. Randle}, J. Vanbaar, A. Yuille, M. Nambi, J. Barreiros. Preprint, 2026.}
+      \resumeItem{\textbf{Demonstrating Multi-Suction Item Picking at Scale via Multi-Modal Learning of Pick Success.} C. Wang, J. van Baar, C. Mitash, S. Li, \textbf{D. Randle}, W. Wang, S. Sontakke, K. E. Bekris, K. Katyal. RSS 2025.}
+      \resumeItem{\textbf{MuST: Multi-Head Skill Transformer for Long-Horizon Dexterous Manipulation with Skill Progress.} K. Gao, F. Wang, E. Aduh, \textbf{D. Randle}, J. Shi. ICRA 2025.}
+      \resumeItem{\textbf{Learning Object Properties Using Robot Proprioception via Differentiable Robot-Object Interaction.} P. Y. Chen, C. Liu, P. Ma, J. Eastman, D. Rus, \textbf{D. Randle}, Y. Ivanov, W. Matusik. ICRA 2025.}
+      \resumeItem{\textbf{Avoiding Object Damage in Robotic Manipulation.} E. Aduh, F. Wang, \textbf{D. Randle}, K. Wang, P. Shah, C. Mitash, M. Nambi. IROS 2024.}
+      \resumeItem{\textbf{DEQGAN: Learning the Loss Function for PINNs with Generative Adversarial Networks.} B. Bullwinkel*, \textbf{D. Randle*}, P. Protopapas, D. Sondak. ICML 2022, AI4Science Workshop \textperiodcentered{} Equal contribution.}
+      \resumeItem{\textbf{Unsupervised Learning of Solutions to Differential Equations with Generative Adversarial Networks.} \textbf{D. Randle}, P. Protopapas, D. Sondak. arXiv:2007.11133 \textperiodcentered{} 2020.}
+      \resumeItem{\textbf{Unsupervised Neural Network Methods for Solving Differential Equations.} \textbf{D. Randle}. Master's thesis, Harvard University \textperiodcentered{} 2020.}
 \resumeItemListEnd
 
 \section{Projects}
 \resumeItemListStart
       \resumeItem{\textbf{Rubik's Cube Solving Robot} \textit{(Nov 2024)}: Built a robot that solves a cube in under three seconds using camera-based perception, Kociemba's planning algorithm, and custom-designed hardware.}
-      \resumeItem{\textbf{Real-Time Quantitative Trading System} \textit{(Oct 2021)}: Built and deployed a live quantitative trading system that uses real-time NLP analysis of news articles to generate market signals and execute trades.}
       \resumeItem{\textbf{Golf Swing Analysis with Computer Vision} \textit{(Jul 2020)}: Applied monocular 3D human-pose estimation to analyze body mechanics throughout a golf swing.}
+      \resumeItem{\textbf{Real-Time Quantitative Trading System} \textit{(Oct 2021)}: Built and deployed a live quantitative trading system that uses real-time NLP analysis of news articles to generate market signals and execute trades.}
       \resumeItem{\textbf{ResNet Variational Autoencoder} \textit{(Jun 2020)}: Trained a residual-network VAE on CelebA to learn a generative latent representation and synthesize faces.}
       \resumeItem{\textbf{Differentiable Neural Architecture Search} \textit{(Dec 2019)}: Partnered with Google AI to adapt and evaluate DARTS across materials science, astronomy, and medical-imaging datasets.}
       \resumeItem{\textbf{Interpretable Reinforcement Learning} \textit{(Dec 2019)}: Distilled black-box policies into readable decision sets using DAgger and quantified the interpretability-performance tradeoff in an HIV treatment simulator.}

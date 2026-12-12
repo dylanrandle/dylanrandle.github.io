@@ -13,7 +13,15 @@ const visible = headings.filter(
   visible.length > 1 && (
     <nav class="toc" aria-label="On this page">
       <p>On this page</p>
-      <ol>
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-controls="article-sections"
+        hidden
+      >
+        On this page
+      </button>
+      <ol id="article-sections">
         {visible.map((heading) => (
           <li class={`depth-${heading.depth}`}>
             <a href={`#${heading.slug}`}>{heading.text}</a>
@@ -23,3 +31,13 @@ const visible = headings.filter(
     </nav>
   )
 }
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.toc button');
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      toggle.ariaExpanded = String(toggle.ariaExpanded !== 'true');
+    });
+  }
+</script>
