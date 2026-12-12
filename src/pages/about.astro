@@ -227,13 +227,22 @@ const {
   }
 
   .resume-section {
+    position: relative;
     padding-block: 4rem;
-    border-top: 1px solid var(--line);
   }
 
   .resume-section:first-child {
     padding-top: 0;
-    border-top: 0;
+  }
+
+  .resume-section + .resume-section::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    inset-inline: 12.5%;
+    height: 3px;
+    background: var(--accent);
+    clip-path: polygon(0 1px, 50% 0, 100% 1px, 100% 2px, 50% 100%, 0 2px);
   }
 
   .resume-section > h2 {
@@ -317,13 +326,13 @@ const {
   .talk-list > li,
   .project-list > li {
     padding-block: 1.25rem;
-    border-top: 1px solid var(--line);
   }
 
-  .publication-list > li:last-child,
-  .talk-list > li:last-child,
-  .project-list > li:last-child {
-    border-bottom: 1px solid var(--line);
+  .publication-list > li + li,
+  .talk-list > li + li,
+  .project-list > li + li,
+  .skill-list > div + div {
+    border-top: 1px solid var(--line);
   }
 
   .publication-list h3,
@@ -358,11 +367,6 @@ const {
     grid-template-columns: 8rem 1fr;
     gap: 1.25rem;
     padding-block: 1rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .skill-list > div:last-child {
-    border-bottom: 1px solid var(--line);
   }
 
   .skill-list dt {
