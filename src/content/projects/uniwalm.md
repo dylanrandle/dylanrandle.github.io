@@ -5,7 +5,7 @@ date: 2026-09-30T12:00:00-04:00
 category: Research
 image:
   src: /assets/images/uniwalm-demo.webp
-  alt: A two-arm robot uses UniWALM to pick up a variety of items from a crate, including kitchen wipes and a mesh bag of tennis balls.
+  alt: A two-arm robot uses UniWALM to pick up kitchen wipes and a mesh bag of tennis balls from a crate. The video plays at 4× speed.
 video: /assets/videos/uniwalm-demo.mp4
 tags: [robotics, multimodal learning, dexterous manipulation]
 publications:
