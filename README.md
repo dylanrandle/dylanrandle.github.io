@@ -3,7 +3,7 @@
 Dylan Randle's personal portfolio is a static TypeScript site deployed to
 GitHub Pages. Its primary pages are:
 
-- Home shows all publications and projects in separate horizontally scrollable rows. The project row starts with both video demos.
+- Home shows all publications and projects in separate horizontally scrollable rows.
 - Publications groups papers by research write-up.
 - Projects lists systems and experiments without publications.
 - Blog contains essays and notes, newest first.

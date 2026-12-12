@@ -184,7 +184,9 @@ for (const width of [601, 700, 900, 1440]) {
       const requested = new Set<string>();
       page.on('request', (request) => {
         const pathname = new URL(request.url()).pathname;
-        if (pathname.endsWith('.mp4')) requested.add(pathname);
+        // Track the two cover videos under test; other projects may have videos.
+        if (/\/(golf-cv|rubiks-cube-robot-solve)(-\d+w)?\.mp4$/.test(pathname))
+          requested.add(pathname);
       });
       // The full index includes both videos regardless of homepage features.
       await page.goto(ROUTES.projects.href);

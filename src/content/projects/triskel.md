@@ -1,84 +1,109 @@
 ---
-title: Giving an agent control of Triskel
-description: I built a mobile manipulator to pick up toys at home. I’m writing the agent harness that lets a model see through its camera, move its arm and base, and check what happened.
+title: Agentic Control of a Mobile Manipulator
+description: I’m building an agent-controlled robot to help clean up my house.
 date: 2026-11-18T12:00:00-05:00
-draft: true
 image:
-  src: /assets/images/triskel-hardware.webp
-  alt: Triskel on the floor with its seven-joint arm extended, blue gripper fingers open, and three omniwheels beneath the deck
+  src: /assets/images/triskel-teleoperation.webp
+  alt: A MuJoCo digital twin with ghost commands, an operator wearing a Meta Quest headset, and views from the base and wrist cameras, shown at twice normal speed.
+video: /assets/videos/triskel-teleoperation.mp4
+resume:
+  description: Developing an agent-controlled mobile manipulator to clean up toys in my house.
 category: Projects
 tags: [robotics, manipulation, computer vision]
 links:
-  - label: Triskel source code
+  - label: Robot source code
     href: https://github.com/dylanrandle/humanoid
-  - label: Agent harness and control API
-    href: https://github.com/dylanrandle/humanoid/blob/130479827300072bb4efb20cd778ed24db5029c9/src/humanoid/agent/README.md
+  - label: "RAX paper — Scaling Online Exploration for Robot Agents"
+    href: https://arxiv.org/abs/2610.22496
   - label: LeKiwi base design
     href: https://github.com/SIGRobotics-UIUC/LeKiwi
-  - label: GraspGenX
-    href: https://github.com/NVlabs/GraspGenX
   - label: CDM-D405 depth model
     href: https://huggingface.co/depth-anything/camera-depth-model-d405
+  - label: NVIDIA NanoSAM
+    href: https://github.com/NVIDIA-AI-IOT/nanosam
 ---
 
-I want to be able to say “put the toy car back in the bin” and have Triskel do it. In an early test with the physical robot parked, I asked a vision model where the gripper could take hold of the car. It marked the nose and the raised rear end in the camera image. When I tried to turn those two pixels into positions the arm could reach, both came back empty. The depth camera had missed the very spots the model wanted to touch.
+## Agentic Harness
 
-## How the agent controls Triskel
+I want to be able to say “put the toy car back in the bin” and watch my robot figure out how. **I haven’t run the agent on the physical robot yet.** In the opening video, I’m controlling the arm and base with a pair of Meta Quest controllers. Check back here for the first runs with the agent in control.
 
-I’m building a custom agent harness around Triskel’s controller. I enter a task in the operator console. The harness gives the model a fresh color image, the measured poses of the base and tool, and the gripper opening. In Idle, I can ask about the scene with the robot parked. When I select Autonomy, the model can move the base, move the tool, set the gripper opening, or hold position.
+My plan is to let a coding agent explore on the robot through the Model Context Protocol (MCP). It’ll have two sets of tools.
 
-The model chooses one action at a time. The controller checks the requested motion against workspace and joint limits, executes it, and reports how close the robot got. The harness sends that result and a new observation back to the model so it can decide what to do next. In a MuJoCo test through the console, I asked for 20 mm of base travel and got 20.25 mm of measured motion. For a pickup, the harder check will come after the lift, when the agent has to look again and decide whether the car came with it.
+- **Observe.** Look through the base and wrist cameras, read depth, segment an object, and check the positions and orientations of the base and gripper.
+- **Act.** Drive or turn the base, set the gripper’s target pose, and open or close the fingers.
 
-## The hardware behind a motion command
+For example, the agent could try lifting the car a few centimeters, look again, and check whether the car came with it. If the fingers came up empty, it could change the angle of approach and try again.
 
-I started with two open-source designs, the elrobot arm and the LeKiwi mobile base. The base has three omniwheels, so I can drive sideways to line up a grasp while keeping the arm facing the toy. Seven Feetech servos move the arm, and a separate servo opens and closes the gripper.
+I’m borrowing the **code-as-policy** idea from Huang et al.’s RAX paper, _Scaling Online Exploration for Robot Agents_. After exploring, the agent would write a program that uses fresh observations to decide what to do next. That program could run the control loop in real time without waiting for a model response at every step.
 
-![Overhead workbench photo of Triskel’s open base, with the battery, wiring, and power display between its three omniwheels.](/assets/images/triskel-base.webp)
+### Results in simulation
 
-_With the top deck off, you can see how the battery and power electronics fit between the wheel motors._
+In the run below, the agent spotted the green cube to its right and the pink bin to its left. It drove up to the cube, lined up the fingers using the wrist camera, then carried the cube back across the room.
 
-The gripper is my own Fin Ray design. Its ribbed fingers flex around an object as the jaws close. I wanted the same fingers to get purchase on a flat-sided block and a toy with a curved body. I added an NVIDIA Jetson Orin Nano Super for onboard compute and an Intel RealSense D435 to see the workspace. The color image lets me specify which toy I want, and the depth image gives me a way to locate it relative to the gripper.
+<video playsinline loop muted preload="auto" poster="/assets/images/triskel-simulation.webp" aria-label="At 8× speed, the simulated base and wrist cameras show the robot lifting a green cube and releasing it into a pink bin." data-autoplay-video>
+  <source src="/assets/videos/triskel-simulation.mp4" type="video/mp4" />
+</video>
 
-![Close-up of the gripper model showing the drive gear, sliding jaws, and blue ribbed fingers.](/assets/images/triskel-fin-ray.webp)
+_MuJoCo at 8× speed with pauses removed. Watch the cube lift clear of the floor in the base camera on the left. The wrist camera on the right shows where it lands._
 
-_The Fin Ray gripper as modeled in the URDF. The gear couples the two jaws, and the ribs give each fingertip room to bend on contact._
+After opening the fingers, the agent checked the depth at the top of the cube and on the bin floor beside it. The difference was about **3.5 cm**, one cube height. Together with the wrist view, that gave the agent evidence that the cube had landed inside the bin.
 
-### Driving Triskel by hand
+The agent made the deposit in all three exploration runs in this batch, choosing actions as it went. The program it wrote afterward couldn’t deliver the cube in any of three test layouts. In a later batch, the agent itself succeeded in two of three runs and ran out of time on the third while carrying the cube.
 
-With a Quest controller in my right hand, I can reach toward a toy and rotate my wrist to set the gripper orientation. The thumbsticks translate and turn the base, and two buttons open and close the fingers. Releasing both grip triggers lets me reposition my hands. When I squeeze again, the reference starts from the robot's current pose.
+### Depth estimation and segmentation
 
-I wrote a 30 Hz operational-space controller that takes a desired tool pose and solves for arm joint commands. Teleoperation, the controller, and the hardware driver communicate over LCM. A MuJoCo simulation exposes the same command and feedback messages as the physical robot. That lets me use the same hand controls in simulation, or replace my hand with a repeatable trajectory and see how accurately the gripper follows it.
+I’m giving the agent the same perception tools in MuJoCo and on the physical robot. Segmentation tells it which pixels belong to the toy. Depth estimation tells it how far away those points are. The tricky part is getting both answers at the edges of the toy, right where the fingers need to land.
 
-![Triskel’s URDF model with its arm extended above the base and the camera between the two decks.](/assets/images/triskel-model.webp)
+I chose CDM for depth completion and NanoSAM for segmentation because both models can run directly on the robot’s NVIDIA Jetson Orin Nano Super.
 
-### Checking what the arm actually reached
+With the physical robot parked, I asked a vision model where the gripper could take hold of a toy car. It marked the nose and the raised rear end. When I tried to turn those two pixels into positions the arm could reach, both came back empty. The depth camera had missed the very spots the model wanted to touch.
 
-When the agent requests a tool pose, the feedback it receives comes from the arm’s joint sensors. I tested that feedback with a figure eight because the gripper has to round each lobe and pass through the same point in two directions. I ran the pattern in the XY, XZ, and YZ planes at several settings. For each pass I compared three paths: the requested tool position, the position predicted from the commanded joint angles, and the position reconstructed from joint feedback.
-
-![XY figure-eight paths and 3D position error over time. The commanded path closely follows the target, while the path reconstructed from joint feedback cuts inside both lobes.](/assets/images/triskel-figure-eight.webp)
-
-_September 14, nominal XY figure eight. The upper plot shows displacement from the starting target with equal scales on both axes. The lower plot includes error along Z as well._
-
-In this run, the nominal XY figure eight had **0.42 mm RMS position error** between the requested path and the path predicted from the joint commands. Using the measured joint angles, the error grew to **3.63 mm RMS**. For that pass, the inverse kinematics could describe the curve much more accurately than the joints followed it. That gave me a reason to inspect individual servo traces before adjusting the Cartesian controller. Both figures use the robot's kinematic model, so flex in the fingers or arm would require a separate measurement.
-
-## Measuring depth where the fingers land
-
-To investigate the missing contact points, I captured a shiny toy car and a wooden cube at several distances, five views with the RealSense D435 and six with a D405. I counted valid depth readings in the five-pixel band just inside the car’s outline. In two side-on views at similar distances, the D435 measured **22% of that band at 6.75 inches**, and the D405 measured **95% at 6 inches**. The lighting and framing differed between captures. All three D405 car views were side-on.
-
-I first tried estimating depth from color alone. Depth Anything V2 put the near cube’s front face at 536 mm, where the D435 measured 188 mm. Scaling the model’s prediction using sensor readings from the same object improved agreement across its interior. I also tried using LiteAnyStereo on the D435’s infrared pair to supply scale. That sharpened the near car’s side-on outline, but in the end-on view some edge predictions landed about a meter behind the measured surface.
+I’m using **CDM depth completion** to improve the depth maps from the RealSense cameras. CDM combines the color image with the raw depth readings to estimate distances where the camera left gaps. I’ve had good results near the edges of the car, where those gaps make it hard to position the fingers.
 
 ![Three views of the same side-on toy car, showing its color image, black gaps in raw D405 depth, and the continuous surface predicted by CDM-D405.](/assets/images/triskel-d405-car-depth.webp)
 
 _From left to right, the panels show the car at 4.5 inches in color, the raw D405 depth, and the CDM-D405 estimate using both inputs. Yellow is closer, purple is farther, and black marks missing depth. Both depth panels use the same 80–240 mm scale._
 
-To test how well a model could fill a gap, I hid 16 × 16 patches of valid D405 depth and compared predictions near the car’s outline with the readings I had removed. At 4.5 inches, the median absolute difference was **1.6 mm for CDM-D405**, 2.4 mm for a simple fill from nearby measurements, and 5.1 mm for Prompt Depth Anything given prefilled depth. CDM-D405 also had the lowest median at 6 and 10 inches. At 10 inches its 90th-percentile difference reached 35 mm. Those withheld readings give me a way to test a prediction where I have a reference. At a naturally missing contact point, the true distance is still unknown.
+To see how well CDM fills gaps, I hid 16 × 16 patches of valid D405 readings near the car’s outline. With the car 4.5 inches away, CDM-D405’s median absolute error was **1.6 mm**, compared with **2.4 mm** when I filled the gaps using nearby depth readings alone. That comparison is possible because I know the values I hid. At points the camera missed on its own, the true depth is still unknown.
 
-The camera-specific model for the D435 showed why that matters. On the far side-on car, its depth edge landed within three pixels of the traced outline on every sampled profile. When I hid the whole rim, its median depth difference there was 32 mm. For a first grasp, I’d keep valid sensor readings and use completion to propose contacts I can check against nearby measurements. CDM-D405 took about 1.1 seconds per 640 × 480 frame after warm-up on Triskel’s Jetson with PyTorch FP16, a cost I can pay while the robot pauses to choose a grasp.
+For segmentation, I gave NanoSAM a box around a toy car or wooden cube in 11 images from the D435 and D405. The strip of floor under the car in the upper-left image is a good example of how a small error in the mask can mix floor measurements in with the toy’s depth readings.
 
-## A grasp for the agent to try
+![Eleven cropped RealSense views of the car and cube. Cyan NanoSAM masks follow both toys closely, with a strip of floor included beneath the car in the upper-left view.](/assets/images/triskel-nanosam.webp)
 
-For autonomous pickup, the input is a phrase such as “red toy car.” YOLOE-26S segments the car in the color image. I register the depth samples to that image and use the mask to extract a target point cloud. I keep the surrounding depth points too. A neighboring toy may be irrelevant to identifying the car and still be directly in the path of an approaching finger.
+_Cyan shows NanoSAM’s mask and orange shows SlimSAM’s outline from the same box. Each score is the area shared by the two masks divided by the area covered by either one. The largest disagreement is under the near side-on car at upper left._
 
-GraspGenX proposes gripper poses using the target points and the shape of my Fin Ray fingers. For each pose, I project the visible object points onto the axis along which the fingers close to estimate the jaw opening. The planner checks whether the open fingers have room to approach, then checks reachability and arm self-collision before sending the approach, closure, and lift to the same controller I use for teleoperation.
+## Teleoperation & Control
 
-I’m working toward giving the agent this grasp planner as a tool. My next physical test is a single pickup from a stationary base. The planner models the fingers as rigid, so I want to see where the flexible tips actually make contact. After the commanded 80 mm lift, I want the agent to check a fresh camera image for the car between the fingers before it starts toward the bin.
+I built the Quest interface with `vuer`. What works especially well is having live video from both cameras in the headset. I use the base camera to drive up to a toy, then watch the wrist view to line up the fingers.
+
+With a Quest controller in each hand, I use the left thumbstick to drive the base forward or sideways and the right thumbstick to turn. Once I’m lined up with a toy, I reach with my right hand to position the gripper and rotate my wrist to angle the fingers. Holding A closes the fingers around the toy. Holding B opens them.
+
+My right hand sets the position and orientation I want the gripper to reach. At 30 Hz, my operational-space controller uses `pink` to solve for the joint velocities that move the arm toward that pose. The physical robot and its MuJoCo digital twin use the same command and feedback messages over LCM.
+
+The opening video runs at twice normal speed. On the left, the MuJoCo digital twin shows the joint commands as an orange ghost over the robot model. Blue marks the pose I’m asking the gripper to reach. You can see the gap between my command and the arm’s response as I move.
+
+### Tuning the controller
+
+I tuned the operational-space controller to improve how closely the gripper follows my hand. To make the same movement repeatable, I replaced the hand commands with a figure eight. The gripper has to round each lobe and pass through the center in two directions. I ran the pattern in the XY, XZ, and YZ planes at several settings.
+
+![XY figure-eight paths and 3D position error over time. The commanded path closely follows the target, while the path reconstructed from joint feedback cuts inside both lobes.](/assets/images/triskel-figure-eight.webp)
+
+_September 14, nominal XY figure eight. The upper plot shows displacement from the starting target with equal scales on both axes. The lower plot includes error along Z as well._
+
+For the XY run above, the path predicted from the commanded joint angles was **0.42 mm RMS** from the target. When I reconstructed the path from the joint sensors, the error was **3.63 mm RMS**. The arm cut inside both lobes. Neither estimate captures flex in the arm or fingers.
+
+> **Next experiment: gravity compensation.** I’d like to try motors with direct torque control so I can calculate the torque each joint needs to support the arm’s weight and apply it as a feedforward command. With gravity accounted for, I could tune the proportional–derivative (PD) loop’s bandwidth to track my commands more precisely, especially when the arm is fully extended.
+
+## Hardware Design
+
+I drew inspiration from the LeKiwi base and the Elrobot arm. I designed the mounting arrangement that brings them together, along with the gripper, electronics, and camera setup. Three omniwheels let me slide sideways to line up with a toy while keeping the arm pointed at it.
+
+![My mobile manipulator on a wooden floor with its arm extended, a white wrist camera above the blue Fin Ray fingers, and a second camera between the decks of the base.](/assets/images/triskel-assembled.webp)
+
+Seven Feetech servos move the arm. A separate servo drives the two jaws of my Fin Ray gripper. I wanted the same fingers to hold a flat-sided block and wrap around the curved body of a toy car.
+
+<video playsinline loop muted preload="auto" poster="/assets/images/triskel-motion.webp" aria-label="The robot raises and extends its arm, then opens the blue gripper fingers while the base stays in place." data-autoplay-video>
+  <source src="/assets/videos/triskel-motion.mp4" type="video/mp4" />
+</video>
+
+I fit the battery and power electronics between the wheel motors and mounted an NVIDIA Jetson Orin Nano Super on the robot for onboard compute. An Intel RealSense D435 provides color and depth from the base. A RealSense D405 on the wrist looks down between the fingers.

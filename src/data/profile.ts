@@ -5,6 +5,7 @@ import { profileDataSchema } from './profile-schema.ts';
 // in frontmatter order. Dates are display text only.
 export const resumeSelection = {
   projects: [
+    'triskel',
     'rubiks-cube-robot',
     'golf-cv',
     'real-time-quantitative-trading',

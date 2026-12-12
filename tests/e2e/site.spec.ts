@@ -710,7 +710,7 @@ for (const [width, height] of [
     await expect(page.locator('.intro-detail')).toBeVisible();
     const work = rows.last();
     if (width === 390) await work.scrollIntoViewIfNeeded();
-    const demos = ['rubiks-cube-robot', 'golf-cv'];
+    const demos = ['triskel', 'rubiks-cube-robot', 'golf-cv'];
     for (const id of width === 390 ? demos.slice(0, 1) : demos) {
       const card = work.locator(
         `a[href="${contentDetailPath(CONTENT_SECTIONS.projects, id)}"]`,
@@ -743,10 +743,10 @@ for (const [width, height] of [
       await row.getByRole('button', { name: /Next/ }).click();
       await expect(first).not.toBeInViewport();
       if (width === 390 && index === 1) {
-        const golf = work.locator(
-          `a[href="${contentDetailPath(CONTENT_SECTIONS.projects, 'golf-cv')}"] video`,
+        const secondDemo = work.locator(
+          `a[href="${contentDetailPath(CONTENT_SECTIONS.projects, demos[1])}"] video`,
         );
-        await expect(golf).toBeInViewport({ ratio: 0.99 });
+        await expect(secondDemo).toBeInViewport({ ratio: 0.99 });
       }
       await expect(rows.nth(1 - index).locator('.track')).toHaveJSProperty(
         'scrollLeft',
