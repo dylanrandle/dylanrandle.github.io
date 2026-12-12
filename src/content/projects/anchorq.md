@@ -5,7 +5,7 @@ date: 2026-09-16T12:00:00-04:00
 category: Research
 image:
   src: /assets/images/anchorq-toast-bread.webp
-  alt: A grid of 20 toast-bread trials with AnchorQ, showing 19 successes and one failure.
+  alt: A grid of 20 toast-bread trials with AnchorQ, showing 19 successes and one failure at 4× playback speed.
 video: /assets/videos/anchorq-toast-bread.mp4
 tags: [robotics, reinforcement learning, dexterous manipulation]
 publications:
